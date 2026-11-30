@@ -4777,20 +4777,15 @@
     color: var(--text);
 }
 
-/* 4 Cards de KPI Objetivos e Compactos */
+/* 3 Cards de KPI Objetivos e Compactos */
 .fatura-kpis-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     margin-bottom: 12px;
 }
 
-@media (max-width: 1024px) {
-    .fatura-kpis-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-@media (max-width: 600px) {
+@media (max-width: 900px) {
     .fatura-kpis-grid {
         grid-template-columns: 1fr;
     }
@@ -4883,10 +4878,6 @@
 
 .fatura-kpi-card.hero-fatura .fatura-kpi-value {
     color: var(--red);
-}
-
-.fatura-kpi-card.projected-fatura .fatura-kpi-value {
-    color: #93c5fd;
 }
 
 .fatura-kpi-card.next-fatura .fatura-kpi-value {

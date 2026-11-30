@@ -52,7 +52,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         await expect(page.locator('#parcelasTableBody')).not.toContainText('Monitor Dell 4K');
     });
 
-    test('2. Aba Parcelas: Filtra por Tipo de Compra (Parceladas vs Recorrentes vs À vista)', async ({ page }) => {
+    test('2. Aba Parcelas: Filtra por Tipo de Compra (Parceladas vs À vista)', async ({ page }) => {
         await setupAuthenticatedApp(page, {
             transactions: [
                 {
@@ -66,18 +66,6 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
                     cartao: 'Nubank',
                     parcela: '2/10',
                     categoria: 'Tecnologia'
-                },
-                {
-                    id: 'tx-rec',
-                    user_id: 'test-user-uuid-1234',
-                    tipo: 'Despesa',
-                    data: '2026-08-02',
-                    descricao: 'Netflix Premium',
-                    valor: 55.90,
-                    pagamento: 'Cartão de Crédito',
-                    cartao: 'Nubank',
-                    parcela: 'RECORRENTE',
-                    categoria: 'Lazer'
                 },
                 {
                     id: 'tx-av',
@@ -100,13 +88,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         // Filtra apenas parceladas
         await page.locator('#parcelasTypeFilter').selectOption('parcelado');
         await expect(page.locator('#parcelasTableBody')).toContainText('Smartphone Galaxy');
-        await expect(page.locator('#parcelasTableBody')).not.toContainText('Netflix Premium');
         await expect(page.locator('#parcelasTableBody')).not.toContainText('Jantar Restaurante');
-
-        // Filtra apenas recorrentes
-        await page.locator('#parcelasTypeFilter').selectOption('recorrente');
-        await expect(page.locator('#parcelasTableBody')).toContainText('Netflix Premium');
-        await expect(page.locator('#parcelasTableBody')).not.toContainText('Smartphone Galaxy');
 
         // Filtra apenas à vista
         await page.locator('#parcelasTypeFilter').selectOption('avista');

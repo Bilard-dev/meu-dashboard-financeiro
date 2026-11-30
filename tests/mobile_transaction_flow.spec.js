@@ -221,31 +221,6 @@ test.describe('Fase 4.0 — M4.0-C: Evolução do Lançamento Mobile (Quick → 
         await expect(page.locator('#i_parcela_custom')).toHaveValue('1/12');
     });
 
-    test('9. Preservação de Assinatura Recorrente no cartão de Quick para Full', async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await setupAuthenticatedApp(page, {
-            transactions: mockTransactions,
-            categorias: mockCategorias,
-            subcategorias: mockSubcategorias,
-            cartoes: mockCartoes
-        });
-
-        await page.locator('#bnav-fab').click();
-        await page.locator('#m_descricao').fill('Assinatura Cloud');
-        await page.locator('#m_valor').fill('49.90');
-        await page.locator('#m_pagamento').selectOption('Cartão de Crédito');
-        await page.locator('#m_pagamento').dispatchEvent('change');
-
-        await page.locator('#m_cartao').selectOption({ index: 1 });
-        await page.locator('#m_parcela_select').selectOption('RECORRENTE');
-
-        await page.locator('#btnQuickMaisOpcoes').click();
-
-        await expect(page.locator('#tab-novo')).toBeVisible();
-        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
-        await expect(page.locator('#i_parcela_select')).toHaveValue('RECORRENTE');
-    });
-
     test('10. Full Form abre inicialmente como Despesa e permite ao usuário alterar para Receita ou Saque', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {

@@ -9,19 +9,17 @@ import { MONTH_NAMES_BR } from '../../core/dateUtils.js';
 
 /**
  * Calcula a previsão financeira e comprometimento orçamentário para um horizonte de meses.
- * Agrega despesas alocadas por competência (cartão, parcelas, recorrentes, outros),
+ * Agrega despesas alocadas por competência (cartão, parcelas, outros),
  * breakdown por cartão e categoria, e receitas/aportes confirmados.
  *
  * @param {string} startYm - Mês inicial no formato 'YYYY-M' (base 0) ou 'all'/null para o mês atual
  * @param {number} horizonMonths - Quantidade de meses a projetar (padrão: 6)
  * @param {Array<object>} transactions - Lista de transações brutas
  * @param {Array<object>|Map<string, object>} [settlements=[]] - Lista ou mapa de liquidações antecipadas
- * @param {Array<object>} [scheduledOccurrences=[]] - Ocorrências de agendamentos financeiros (assinaturas/PIX)
  * @returns {Array<object>} Lista estruturada de dados de projeção por mês
  */
-export function calculateFinancialForecast(startYm, horizonMonths = 6, transactions = [], settlements = [], scheduledOccurrences = []) {
+export function calculateFinancialForecast(startYm, horizonMonths = 6, transactions = [], settlements = []) {
     const txs = Array.isArray(transactions) ? transactions : [];
-    const occs = Array.isArray(scheduledOccurrences) ? scheduledOccurrences : [];
     const horizon = typeof horizonMonths === 'number' && horizonMonths > 0 ? horizonMonths : 6;
     const settleMap = settlements instanceof Map ? settlements : createSettlementMap(settlements);
 
@@ -56,7 +54,7 @@ export function calculateFinancialForecast(startYm, horizonMonths = 6, transacti
         const items = rawItems.map(item => {
             const isCard = item.cartao || item.pagamento === 'Cartão de Crédito';
             const pNum = item.parcelaNoMes || item.initAtual || 1;
-            const settlement = (!item.isRecorrente && isCard) ? isInstallmentSettled(settleMap, item, pNum) : null;
+            const settlement = isCard ? isInstallmentSettled(settleMap, item, pNum) : null;
             const valorLiquidado = settlement ? Number(settlement.valor || 0) : 0;
             const obrigacaoRestante = settlement
                 ? Math.max(0, Math.round(((item.value || 0) - valorLiquidado) * 100) / 100)
@@ -80,8 +78,7 @@ export function calculateFinancialForecast(startYm, horizonMonths = 6, transacti
 
         const cartaoItems = items.filter(item => (item.cartao || item.pagamento === 'Cartão de Crédito') && !item.isLiquidado && item.obrigacaoRestante !== 0);
         const parcelasItems = items.filter(item => item.isParcelado && !item.isLiquidado && item.obrigacaoRestante !== 0);
-        const recorrentesItems = items.filter(item => item.isRecorrente && !item.isLiquidado && item.obrigacaoRestante !== 0);
-        const outrosItems = items.filter(item => !item.cartao && item.pagamento !== 'Cartão de Crédito' && !item.isParcelado && !item.isRecorrente && !item.isLiquidado && item.obrigacaoRestante !== 0);
+        const outrosItems = items.filter(item => !item.cartao && item.pagamento !== 'Cartão de Crédito' && !item.isParcelado && !item.isLiquidado && item.obrigacaoRestante !== 0);
 
         // Breakdown por cartão (baseado na obrigação restante)
         const byCard = {};
@@ -106,25 +103,6 @@ export function calculateFinancialForecast(startYm, horizonMonths = 6, transacti
             .filter(d => d && d.type === 'INVESTIMENTO' && `${d.year}-${d.month}` === ymKey)
             .reduce((acc, d) => acc + d.value, 0);
 
-        // Previsões de Agendamentos (Assinaturas no Cartão e PIX Agendado)
-        // Regra de Ouro: PREVISTO ≠ REALIZADO. Itens 'PREVISTA' não afetam totalComprometido
-        const monthOccurrences = occs.filter(o => {
-            if (!o || o.status !== 'PREVISTA' || !o.data_prevista) return false;
-            const pDate = new Date(o.data_prevista + 'T12:00:00');
-            return !isNaN(pDate.getTime()) && pDate.getFullYear() === y && pDate.getMonth() === m;
-        });
-
-        const totalPrevistoAssinaturas = monthOccurrences
-            .filter(o => o.tipo === 'assinatura_cartao' || o.agendamento?.tipo === 'assinatura_cartao')
-            .reduce((acc, o) => acc + (Number(o.valor_previsto) || 0), 0);
-
-        const totalPrevistoPix = monthOccurrences
-            .filter(o => o.tipo === 'pix_agendado' || o.agendamento?.tipo === 'pix_agendado')
-            .reduce((acc, o) => acc + (Number(o.valor_previsto) || 0), 0);
-
-        const totalPrevistoAgendamentos = totalPrevistoAssinaturas + totalPrevistoPix;
-        const totalProjetadoComPrevisao = totalComprometido + totalPrevistoAgendamentos;
-
         months.push({
             index: i,
             isCurrentMonth: (i === 0),
@@ -136,17 +114,11 @@ export function calculateFinancialForecast(startYm, horizonMonths = 6, transacti
             totalComprometido,
             totalCartao: cartaoItems.reduce((acc, d) => acc + d.obrigacaoRestante, 0),
             totalParcelas: parcelasItems.reduce((acc, d) => acc + d.obrigacaoRestante, 0),
-            totalRecorrentes: recorrentesItems.reduce((acc, d) => acc + d.obrigacaoRestante, 0),
             totalOutros: outrosItems.reduce((acc, d) => acc + d.obrigacaoRestante, 0),
             receitasConfirmadas,
             investimentosConfirmados,
             byCard,
             byCategory,
-            totalPrevistoAssinaturas,
-            totalPrevistoPix,
-            totalPrevistoAgendamentos,
-            totalProjetadoComPrevisao,
-            scheduledOccurrences: monthOccurrences,
             items
         });
     }

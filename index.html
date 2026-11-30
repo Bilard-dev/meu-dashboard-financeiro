@@ -631,7 +631,6 @@
                         <div class="fatura-chips-group" id="parcelasTypeChipsGroup" style="display:none;">
                             <button type="button" class="fatura-chip active" data-type="all" onclick="setParcelasTypeFilter('all')">Todas as Compras</button>
                             <button type="button" class="fatura-chip" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">Parceladas</button>
-                            <button type="button" class="fatura-chip" data-type="recorrente" onclick="setParcelasTypeFilter('recorrente')">Assinaturas Fixas</button>
                             <button type="button" class="fatura-chip" data-type="avista" onclick="setParcelasTypeFilter('avista')">À Vista</button>
                         </div>
 
@@ -642,7 +641,6 @@
                                 <select id="parcelasTypeFilter" class="fatura-dropdown" onchange="updateParcelasTypeChips(); renderParcelasTab();">
                                     <option value="all">Todas</option>
                                     <option value="parcelado">Parceladas</option>
-                                    <option value="recorrente">Assinaturas</option>
                                     <option value="avista">À vista</option>
                                 </select>
                             </div>
@@ -664,7 +662,7 @@
                     </div>
                 </div>
 
-                <!-- 4 CARDS COMPACTOS DE KPI -->
+                <!-- 3 CARDS COMPACTOS DE KPI -->
                 <div class="fatura-kpis-grid">
                     <!-- CARD 1: FATURA DO MÊS -->
                     <div class="fatura-kpi-card hero-fatura">
@@ -676,19 +674,7 @@
                         <div class="fatura-kpi-sub" id="faturaAtualBreakdown">0 compras</div>
                     </div>
 
-                    <!-- CARD 2: FATURA PROJETADA COM PREVISTAS -->
-                    <div class="fatura-kpi-card projected-fatura">
-                        <div class="fatura-kpi-top">
-                            <span class="fatura-kpi-label" id="kpi-title-fatura-projetada">Projetada</span>
-                            <span class="fatura-mini-pill">Previsão</span>
-                        </div>
-                        <div class="fatura-kpi-value money" id="kpi-fatura-projetada">R$ 0,00</div>
-                        <div class="fatura-kpi-sub" id="kpi-fatura-projetada-detalhe">
-                            <small>Previstas: R$ 0,00</small>
-                        </div>
-                    </div>
-
-                    <!-- CARD 3: PRÓXIMA FATURA -->
+                    <!-- CARD 2: PRÓXIMA FATURA -->
                     <div class="fatura-kpi-card next-fatura">
                         <div class="fatura-kpi-top">
                             <span class="fatura-kpi-label" id="kpi-title-fatura-proxima">Próxima Fatura</span>
@@ -698,7 +684,7 @@
                         <div class="fatura-kpi-sub" id="faturaNextMonthSub">Parcelas já contratadas</div>
                     </div>
 
-                    <!-- CARD 4: TOTAL PENDENTE FUTURO -->
+                    <!-- CARD 3: TOTAL PENDENTE FUTURO -->
                     <div class="fatura-kpi-card future-fatura">
                         <div class="fatura-kpi-top">
                             <span class="fatura-kpi-label">Pendente Futuro</span>
@@ -938,7 +924,6 @@
                             <div class="kpi-card"><div><div class="kpi-title">Total Comprometido</div><div class="kpi-value" id="fdetail-total" style="color:var(--danger);">R$ 0,00</div></div></div>
                             <div class="kpi-card"><div><div class="kpi-title">Em Cartões / Faturas</div><div class="kpi-value" id="fdetail-cartoes">R$ 0,00</div></div></div>
                             <div class="kpi-card"><div><div class="kpi-title">Parcelamentos Finitos</div><div class="kpi-value" id="fdetail-parcelas">R$ 0,00</div></div></div>
-                            <div class="kpi-card"><div><div class="kpi-title">Despesas Recorrentes</div><div class="kpi-value" id="fdetail-recorrentes">R$ 0,00</div></div></div>
                         </div>
 
                         <div id="forecastConfirmadosContainer" style="display:none; margin-bottom:1.25rem;">
@@ -1390,7 +1375,6 @@
                                     <option value="1/10">10x (1/10)</option>
                                     <option value="1/11">11x (1/11)</option>
                                     <option value="1/12">12x (1/12)</option>
-                                    <option value="RECORRENTE">🔄 Recorrente / Assinatura</option>
                                     <option value="CUSTOM">🔢 Outro...</option>
                                 </select>
                                 <input type="text" id="i_parcela_custom" class="input-field" placeholder="Ex: 8/11 ou 18" style="display: none; margin-top: 0.4rem;" oninput="updateParcelaCalculation()">
@@ -2398,10 +2382,6 @@
         } from './src/services/creditSettlementService.js';
 
         import {
-            fetchOccurrences
-        } from './src/services/schedulesService.js';
-
-        import {
             isInstallmentSettled,
             createSettlementMap,
             validateSettlementPayload,
@@ -2489,7 +2469,6 @@
         window.createSettlementMap = createSettlementMap;
         window.validateSettlementPayload = validateSettlementPayload;
         window.creditSettlementAvailable = true;
-        window.schedulesFetchOccurrences = fetchOccurrences;
 
 
         // Fase 4.7-A — Médias Financeiras & Análise Comparativa
@@ -2508,9 +2487,6 @@
         let globalData = [];
         let globalCreditSettlements = [];
         let isSavingTransaction = false;
-        let globalSchedules = [];
-        let globalScheduleOccurrences = [];
-        let globalScheduleOccurrencesExpanded = false;
         let currentForecastHorizon = 6;
         let selectedForecastYm = null;
         let rawMetas = [];
@@ -3074,10 +3050,9 @@
             document.getElementById('dashboard').style.display = 'none';
 
             try {
-                const [txsRes, settlementsRes, occsRes] = await Promise.all([
+                const [txsRes, settlementsRes] = await Promise.all([
                     transactionsFetch(),
-                    (window.fetchCreditSettlements && currentUser) ? window.fetchCreditSettlements(currentUser.id) : Promise.resolve({ data: [], error: null }),
-                    (window.schedulesFetchOccurrences && currentUser) ? window.schedulesFetchOccurrences() : Promise.resolve({ data: [], error: null })
+                    (window.fetchCreditSettlements && currentUser) ? window.fetchCreditSettlements(currentUser.id) : Promise.resolve({ data: [], error: null })
                 ]);
                 if (txsRes.error) throw txsRes.error;
 
@@ -3088,8 +3063,6 @@
                     window.creditSettlementAvailable = true;
                 }
                 globalCreditSettlements = settlementsRes?.data || [];
-                globalSchedules = [];
-                globalScheduleOccurrences = occsRes?.data || [];
                 filterDataByActiveProfile();
 
                 document.getElementById('loading').style.display = 'none';
@@ -3215,7 +3188,7 @@
             if (!isCard) return 1;
 
             const pSel = document.getElementById('i_parcela_select')?.value;
-            if (!pSel || pSel === 'À vista' || pSel === 'RECORRENTE') return 1;
+            if (!pSel || pSel === 'À vista') return 1;
 
             let pStr = pSel;
             if (pSel === 'CUSTOM') {
@@ -3336,9 +3309,7 @@
 
             if (valorLabel) {
                 if (isCard) {
-                    if (pSel === 'RECORRENTE') {
-                        valorLabel.innerText = '4. Valor Mensal (R$) *';
-                    } else if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
+                    if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
                         valorLabel.innerText = '4. Valor da Parcela (R$) *';
                     } else {
                         valorLabel.innerText = '4. Valor da Compra (R$) *';
@@ -3349,9 +3320,7 @@
             }
 
             if (faturaLabel) {
-                if (pSel === 'RECORRENTE') {
-                    faturaLabel.innerText = 'Primeira Fatura de Cobrança *';
-                } else if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
+                if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
                     faturaLabel.innerText = 'Primeira Parcela na Fatura *';
                 } else {
                     faturaLabel.innerText = 'Fatura de Pagamento *';
@@ -4317,7 +4286,6 @@
                 const cardTxs = globalData.filter(d => normalizeCatalogName(d.cartao) === normSrc);
                 const totalTxs = cardTxs.length;
                 const parcelasCount = cardTxs.filter(d => d.parcela && d.parcela.includes('/')).length;
-                const recorrentesCount = cardTxs.filter(d => d.parcela === 'RECORRENTE').length;
                 const futureCount = cardTxs.filter(d => d.faturaDestino && d.faturaDestino !== 'ATUAL').length;
 
                 details.innerHTML = `
@@ -4335,15 +4303,11 @@
                             <div class="preview-stat-val">${parcelasCount}</div>
                             <div class="preview-stat-label">Parcelamentos</div>
                         </div>
-                        <div class="preview-stat-card">
-                            <div class="preview-stat-val">${recorrentesCount}</div>
-                            <div class="preview-stat-label">Recorrentes</div>
-                        </div>
                     </div>
                     <div style="background:var(--bg-color); padding:0.8rem; border-radius:var(--radius-md); border:1px solid var(--border);">
                         <div style="margin-bottom:0.4rem;"><b>Origem:</b> ${escapeHtml(src.nome)} ➔ <b>Destino:</b> <span style="color:var(--primary); font-weight:bold;">${escapeHtml(tgt.nome)}</span></div>
                         <div style="margin-bottom:0.4rem;">• <b>Transações Afetadas:</b> ${totalTxs} compra(s) no cartão.</div>
-                        <div style="margin-bottom:0.4rem;">• <b>Parcelamentos / Recorrentes:</b> ${parcelasCount} compra(s) parcelada(s), ${recorrentesCount} recorrente(s).</div>
+                        <div style="margin-bottom:0.4rem;">• <b>Parcelamentos:</b> ${parcelasCount} compra(s) parcelada(s).</div>
                         <div style="margin-bottom:0.4rem;">• <b>Faturas Futuras:</b> ${futureCount} lançamento(s) em faturas futuras.</div>
                         <div style="margin-top:0.6rem; font-size:0.75rem; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:0.4rem;">* Competência de faturas, parcelas e grupo_parcela_id serão 100% preservados. O cartão "${escapeHtml(src.nome)}" será desativado.</div>
                     </div>
@@ -5389,9 +5353,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 let valorParcelaFinal = '';
                 if (isCard) {
                     const pSel = document.getElementById('i_parcela_select').value;
-                    if (pSel === 'RECORRENTE') {
-                        valorParcelaFinal = 'RECORRENTE';
-                    } else if (pSel === 'CUSTOM') {
+                    if (pSel === 'CUSTOM') {
                         let cVal = document.getElementById('i_parcela_custom').value.trim();
                         if (/^\d+$/.test(cVal)) {
                             cVal = '1/' + cVal;
@@ -5663,11 +5625,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
             const pSel = document.getElementById('i_parcela_select');
             const pCustom = document.getElementById('i_parcela_custom');
-            if (item.parcela === 'RECORRENTE') {
-                pSel.value = 'RECORRENTE';
-                pCustom.style.display = 'none';
-                pCustom.value = '';
-            } else if (item.parcela && item.parcela.includes('/')) {
+            if (item.parcela && item.parcela.includes('/')) {
                 const hasOption = Array.from(pSel.options).some(o => o.value === item.parcela);
                 if (hasOption) {
                     pSel.value = item.parcela;
@@ -7056,7 +7014,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             let faturaProxima = 0;
             if (ym && ym !== 'all' && typeof calculateInvoiceSummary === 'function') {
                 try {
-                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements, globalScheduleOccurrences);
+                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements);
                     if (invoiceInfo && typeof invoiceInfo.totalFaturaSeguinte === 'number') {
                         faturaProxima = invoiceInfo.totalFaturaSeguinte;
                     }
@@ -7804,15 +7762,12 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 totalLiquidadoNaCompetencia,
                 totalFaturaSeguinte,
                 totalRestanteFuturo,
-                totalPrevistoAssinaturas,
-                totalFaturaProjetada,
                 itemsNoMes,
                 cartoesMap
             } = calculateInvoiceSummary(
                 selectedYm,
                 globalData,
                 globalCreditSettlements,
-                globalScheduleOccurrences,
                 { cartao: cartaoFilter, type: typeFilter, category: catFilter, search: searchTerm }
             );
 
@@ -7828,14 +7783,6 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
             const kpiFaturaAtualEl = document.getElementById('kpi-fatura-atual');
             if (kpiFaturaAtualEl) kpiFaturaAtualEl.innerText = fmt(totalFaturaSelecionada);
-
-            const kpiFaturaProjEl = document.getElementById('kpi-fatura-projetada');
-            if (kpiFaturaProjEl) kpiFaturaProjEl.innerText = fmt(totalFaturaProjetada);
-
-            const kpiProjDetalheEl = document.getElementById('kpi-fatura-projetada-detalhe');
-            if (kpiProjDetalheEl) {
-                kpiProjDetalheEl.innerHTML = `<small style="color:var(--muted);">Previstas: ${fmt(totalPrevistoAssinaturas)}</small>`;
-            }
 
             const kpiFaturaProxEl = document.getElementById('kpi-fatura-proxima');
             if (kpiFaturaProxEl) kpiFaturaProxEl.innerText = fmt(totalFaturaSeguinte);
@@ -7862,7 +7809,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 }
             }
 
-            const totalAvista = itemsNoMes.filter(i => !i.isParcelado && !i.isRecorrente).reduce((a, b) => a + b.value, 0);
+            const totalAvista = itemsNoMes.filter(i => !i.isParcelado).reduce((a, b) => a + b.value, 0);
             const totalParcelado = itemsNoMes.filter(i => i.isParcelado).reduce((a, b) => a + b.value, 0);
 
             const faturaBreakdownEl = document.getElementById('faturaAtualBreakdown');
@@ -8016,25 +7963,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     let parcelaHtml = '';
                     let restanteHtml = '';
 
-                    if (item.isRecorrente) {
-                        parcelaHtml = `
-                            <div class="fatura-avista-wrap">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                                </svg>
-                                <span class="fatura-avista-text">${escapeHtml(item.parcelaExibida || 'Recorrente')}</span>
-                            </div>
-                        `;
-                        restanteHtml = `
-                            <div class="fatura-quitado-wrap">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20 6L9 17l-5-5"/>
-                                </svg>
-                                <span>Quitado</span>
-                                <span style="display:none;" class="money">R$ 0,00</span>
-                            </div>
-                        `;
-                    } else if (item.isParcelado && item.total > 1) {
+                    if (item.isParcelado && item.total > 1) {
                         const parsedFromLabel = typeof item.parcelaExibida === 'string' && item.parcelaExibida.includes('/')
                             ? parseInt(item.parcelaExibida.split('/')[0], 10)
                             : NaN;
@@ -8111,50 +8040,24 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                         `;
                     }
 
-                    let valHtml = '';
-                    if (item.isPrevisto) {
-                        valHtml = `<span class="money fatura-val-text" style="color:#fbbf6a !important; font-style:italic;">${fmt(item.value)}</span>`;
-                    } else {
-                        valHtml = `<span class="money fatura-val-text">${fmt(item.value)}</span>`;
-                    }
+                    const valHtml = `<span class="money fatura-val-text">${fmt(item.value)}</span>`;
 
-                    let actionsHtml = '';
-                    if (item.isPrevisto) {
-                        const safeDescEsc = escapeHtml(item.desc || '').replace(/'/g, "\\'");
-                        const ocorrenciaIdParam = item.ocorrencia_id ? `'${item.ocorrencia_id}'` : "''";
-                        actionsHtml = `
-                            <div class="fatura-actions-wrap">
-                                <button type="button" class="fatura-action-btn confirm-btn" aria-label="Confirmar ${escapeHtml(item.desc)}" title="Confirmar Cobrança Real" onclick="openConfirmarOcorrenciaModal(${ocorrenciaIdParam}, '${safeDescEsc}', 'assinatura_cartao', '${itemDateObj.toISOString().split('T')[0]}', ${item.value})">
-                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M20 6L9 17l-5-5"/>
-                                    </svg>
-                                </button>
-                                <button type="button" class="fatura-action-btn delete-btn" aria-label="Cancelar ${escapeHtml(item.desc)}" title="Cancelar esta Ocorrência" onclick="cancelScheduleOccurrenceDirect(${ocorrenciaIdParam})">
-                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <line x1="18" y1="6" x2="6" y2="18"/>
-                                        <line x1="6" y1="6" x2="18" y2="18"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        `;
-                    } else {
-                        actionsHtml = `
-                            <div class="fatura-actions-wrap">
-                                <button type="button" class="fatura-action-btn edit-btn" aria-label="Editar ${escapeHtml(item.desc)}" title="Editar lançamento" onclick="editTransaction('${item.id}')">
-                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M12 20h9"/>
-                                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                    </svg>
-                                </button>
-                                <button type="button" class="fatura-action-btn delete-btn" aria-label="Excluir ${escapeHtml(item.desc)}" title="Excluir lançamento" onclick="deleteTransaction('${item.id}')">
-                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <polyline points="3 6 5 6 21 6"/>
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        `;
-                    }
+                    const actionsHtml = `
+                        <div class="fatura-actions-wrap">
+                            <button type="button" class="fatura-action-btn edit-btn" aria-label="Editar ${escapeHtml(item.desc)}" title="Editar lançamento" onclick="editTransaction('${item.id}')">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20h9"/>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="fatura-action-btn delete-btn" aria-label="Excluir ${escapeHtml(item.desc)}" title="Excluir lançamento" onclick="deleteTransaction('${item.id}')">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
 
                     tr.innerHTML = `
                         <td class="col-date" title="${fullDate}">${dateShort}</td>
@@ -8883,7 +8786,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
         }
 
         function getFinancialForecast(startYm, horizonMonths = 6) {
-            return calculateFinancialForecast(startYm, horizonMonths, globalData, globalCreditSettlements, globalScheduleOccurrences);
+            return calculateFinancialForecast(startYm, horizonMonths, globalData, globalCreditSettlements);
         }
 
         function setForecastHorizon(months) {
@@ -8937,7 +8840,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 const meioInfo = item.pagamento === 'Cartão de Crédito' ? (item.cartao || 'Cartão') : item.pagamento;
                 const isQuitado = item.isLiquidado;
                 const isParcial = item.isLiquidadoParcial;
-                let statusBadge = `<span class="tag-status ${item.isRecorrente ? 'tag-inactive' : 'tag-open'}" style="font-size:0.75rem;">${escapeHtml(item.parcelaExibida || 'À vista')}</span>`;
+                let statusBadge = `<span class="tag-status tag-open" style="font-size:0.75rem;">${escapeHtml(item.parcelaExibida || 'À vista')}</span>`;
                 if (isQuitado) {
                     statusBadge += ` <span class="tag-status tag-done" style="font-size:0.7rem; margin-left:4px;" title="Obrigação liquidada antecipadamente">Quitado</span>`;
                 } else if (isParcial) {
@@ -9014,7 +8917,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     <div class="empty-state-box" style="grid-column: 1 / -1;">
                         <div class="empty-state-icon">🔮</div>
                         <p>Nenhum compromisso financeiro futuro identificado para este período.</p>
-                        <p class="empty-hint">Novas compras em cartão, parcelamentos e despesas recorrentes aparecerão aqui automaticamente.</p>
+                        <p class="empty-hint">Novas compras em cartão e parcelamentos aparecerão aqui automaticamente.</p>
                     </div>
                 `;
             } else {
@@ -9077,7 +8980,6 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                         <div style="font-size:0.75rem; color:var(--muted); border-top:1px dashed var(--line); padding-top:0.4rem;">
                             <div>Cartão/Faturas: <b>${fmt(m.totalCartao)}</b></div>
                             ${m.totalParcelas > 0 ? `<div>Parcelas: <b>${fmt(m.totalParcelas)}</b></div>` : ''}
-                            ${m.totalRecorrentes > 0 ? `<div>Recorrentes: <b>${fmt(m.totalRecorrentes)}</b></div>` : ''}
                         </div>
                         ${confirmadosHtml}
                         ${cashflowHtml}
@@ -9168,7 +9070,6 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             document.getElementById('fdetail-total').innerText = fmt(m.totalComprometido);
             document.getElementById('fdetail-cartoes').innerText = fmt(m.totalCartao);
             document.getElementById('fdetail-parcelas').innerText = fmt(m.totalParcelas);
-            document.getElementById('fdetail-recorrentes').innerText = fmt(m.totalRecorrentes);
 
             // Alerta de Alívio (parcelas que terminam neste mês)
             const endingInstallments = (m.items || []).filter(item => {

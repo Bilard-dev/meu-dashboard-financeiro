@@ -272,7 +272,7 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
         assert.equal(mar.totalRestanteFuturo, 0);
     });
 
-    it('11. recorrente: projeta mensalmente sem inflar o total restante futuro como dívida finita', () => {
+    it('11. legado RECORRENTE não projeta em faturas futuras e trata como avulso na competência', () => {
         const txs = [
             {
                 id: 'rec-net',
@@ -290,9 +290,9 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
         ];
         const res = calculateInvoiceSummary('2026-7', txs);
         assert.equal(res.totalFaturaSelecionada, 55.90);
-        assert.equal(res.totalFaturaSeguinte, 55.90);
-        assert.equal(res.totalRestanteFuturo, 0); // recorrente não é dívida finita
-        assert.equal(res.itemsNoMes[0].parcelaExibida, '🔄 Recorrente');
+        assert.equal(res.totalFaturaSeguinte, 0);
+        assert.equal(res.totalRestanteFuturo, 0);
+        assert.equal(res.itemsNoMes[0].parcelaExibida, 'À vista');
         assert.equal(res.itemsNoMes[0].restanteAposEsteMes, 0);
     });
 
@@ -378,16 +378,15 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
         const txs = [
             { id: '1', type: 'DESPESA', value: 100, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-08-01', year: 2026, month: 7, parcela: 'À vista', faturaDestino: 'PROXIMA' },
             { id: '2', type: 'DESPESA', value: 50, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-08-02', year: 2026, month: 7, parcela: '1/3', faturaDestino: 'ATUAL', desc: 'P2' },
-            { id: '3', type: 'DESPESA', value: 30, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-08-03', year: 2026, month: 7, parcela: 'RECORRENTE', faturaDestino: 'ATUAL', desc: 'R3' }
+            { id: '3', type: 'DESPESA', value: 30, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-08-03', year: 2026, month: 7, parcela: 'À vista', faturaDestino: 'ATUAL', desc: 'R3' }
         ];
         // Em Agosto (7):
         // Fatura seguinte (Setembro 8) terá:
         // Item 1: PROXIMA (100)
         // Item 2: Parcela 2/3 (50)
-        // Item 3: Recorrente (30)
-        // Total Fatura Seguinte = 100 + 50 + 30 = 180
+        // Total Fatura Seguinte = 100 + 50 = 150
         const res = calculateInvoiceSummary('2026-7', txs);
-        assert.equal(res.totalFaturaSeguinte, 180);
+        assert.equal(res.totalFaturaSeguinte, 150);
     });
 
     it('19. restante futuro: soma parcelas remanescentes de todas as compras parceladas futuras', () => {
@@ -448,16 +447,15 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
 
                 let initAtual = 1, total = 1;
                 let isParcelado = false;
-                let isRecorrente = item.parcela === 'RECORRENTE';
 
-                if (!isRecorrente && item.parcela && item.parcela.includes('/')) {
+                if (item.parcela && item.parcela.includes('/')) {
                     const parts = item.parcela.split('/');
                     initAtual = parseInt(parts[0], 10) || 1;
                     total = parseInt(parts[1], 10) || 1;
                     isParcelado = true;
                 }
 
-                if (isParcelado || isRecorrente) {
+                if (isParcelado) {
                     const safeDesc = (item.desc || '').replace(/\[.*?\]/g, '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeCartao = (item.cartao || item.pagamento || '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeValue = Math.round(item.value);
@@ -465,8 +463,6 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                     let key = '';
                     if (item.grupo_parcela_id) {
                         key = `GROUP_${item.grupo_parcela_id}`;
-                    } else if (isRecorrente) {
-                        key = `${safeDesc}_${safeCartao}_${safeValue}_REC`;
                     } else {
                         let faturaOffset = item.faturaDestino === 'PROXIMA' ? 1 : 0;
                         if (item.faturaDestino && item.faturaDestino.includes('-')) {
@@ -486,15 +482,15 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                     }
 
                     if (!purchasesMap.has(key)) {
-                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                     } else {
                         const existing = purchasesMap.get(key);
                         if (pDate < existing.seedDate) {
-                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                         }
                     }
                 } else {
-                    avistaItems.push({ ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                    avistaItems.push({ ...item, initAtual, total, isParcelado, seedDate: pDate });
                 }
             });
 
@@ -524,16 +520,16 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                 const parcelaNoMesTarget = item.initAtual + deltaTarget;
                 const parcelaNoMesNext = item.initAtual + deltaNext;
 
-                const pertenceNoMesTarget = item.isRecorrente ? (deltaTarget >= 0) : (parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total);
-                const pertenceNoMesNext = item.isRecorrente ? (deltaNext >= 0) : (parcelaNoMesNext >= 1 && parcelaNoMesNext <= item.total);
+                const pertenceNoMesTarget = parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total;
+                const pertenceNoMesNext = parcelaNoMesNext >= 1 && parcelaNoMesNext <= item.total;
 
                 if (pertenceNoMesTarget) {
                     totalFaturaSelecionada += item.value;
                     itemsNoMes.push({
                         ...item,
-                        parcelaExibida: item.isRecorrente ? '🔄 Recorrente' : (item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista'),
+                        parcelaExibida: item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista',
                         parcelaNoMes: parcelaNoMesTarget,
-                        restanteAposEsteMes: item.isRecorrente ? 0 : ((Math.max(0, item.total - parcelaNoMesTarget) * item.value) || 0),
+                        restanteAposEsteMes: (Math.max(0, item.total - parcelaNoMesTarget) * item.value) || 0,
                         isLiquidado: false,
                         liquidacao: null
                     });
@@ -543,15 +539,13 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                     totalFaturaSeguinte += item.value;
                 }
 
-                if (!item.isRecorrente) {
-                    let parcelasAposEsteMes = 0;
-                    if (deltaTarget < 0) {
-                        parcelasAposEsteMes = item.total;
-                    } else if (parcelaNoMesTarget <= item.total) {
-                        parcelasAposEsteMes = Math.max(0, item.total - parcelaNoMesTarget);
-                    }
-                    totalRestanteFuturo += (parcelasAposEsteMes * item.value);
+                let parcelasAposEsteMes = 0;
+                if (deltaTarget < 0) {
+                    parcelasAposEsteMes = item.total;
+                } else if (parcelaNoMesTarget <= item.total) {
+                    parcelasAposEsteMes = Math.max(0, item.total - parcelaNoMesTarget);
                 }
+                totalRestanteFuturo += (parcelasAposEsteMes * item.value);
             });
 
             const cartoesMap = {};
@@ -570,8 +564,6 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                 totalLiquidadoNaCompetencia: 0,
                 totalFaturaSeguinte,
                 totalRestanteFuturo,
-                totalPrevistoAssinaturas: 0,
-                totalFaturaProjetada: totalFaturaSelecionada,
                 itemsNoMes,
                 cartoesMap
             };
@@ -588,104 +580,72 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
     describe('Filtros de Interface em calculateInvoiceSummary (HOTFIX 5-D)', () => {
         const sampleTxs = [
             { id: '1', type: 'DESPESA', value: 500, pagamento: 'Cartão de Crédito', cartao: 'ML CRÉDITO', rawDate: '2026-09-01', parcela: '1/5', category: 'Eletrônicos', desc: 'Notebook Dell' },
-            { id: '2', type: 'DESPESA', value: 30, pagamento: 'Cartão de Crédito', cartao: 'ML CRÉDITO', rawDate: '2026-09-05', parcela: 'RECORRENTE', category: 'Lazer', desc: 'Spotify' },
+            { id: '2', type: 'DESPESA', value: 30, pagamento: 'Cartão de Crédito', cartao: 'ML CRÉDITO', rawDate: '2026-09-05', parcela: 'À vista', category: 'Lazer', desc: 'Spotify' },
             { id: '3', type: 'DESPESA', value: 70, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-09-10', parcela: 'À vista', category: 'Alimentação', desc: 'Almoço' },
             { id: '4', type: 'DESPESA', value: 200, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-09-12', parcela: '1/3', category: 'Eletrônicos', desc: 'Celular' }
         ];
 
-        const sampleOccurrences = [
-            { id: 'occ-1', status: 'PREVISTA', tipo: 'assinatura_cartao', data_prevista: '2026-09-15', valor_previsto: 100, cartao: 'ML CRÉDITO', categoria: 'Saúde', descricao: 'Gympass' }
-        ];
-
-        it('22. Sem filtros: totaliza todos os cartões, lançamentos e previsões', () => {
-            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences);
+        it('22. Sem filtros: totaliza todos os cartões e lançamentos', () => {
+            const res = calculateInvoiceSummary('2026-8', sampleTxs, []);
             assert.equal(res.totalFaturaSelecionada, 800);
-            assert.equal(res.totalPrevistoAssinaturas, 100);
-            assert.equal(res.totalFaturaProjetada, 900);
-            assert.equal(res.totalFaturaSeguinte, 730); // 500 + 30 + 200
+            assert.equal(res.totalFaturaSeguinte, 700); // 500 + 200
             assert.equal(res.totalRestanteFuturo, 2400); // 4*500 + 2*200
             assert.deepStrictEqual(res.cartoesMap, { 'ML CRÉDITO': 530, 'Nubank': 270 });
         });
 
-        it('23. Filtro por cartão: filtra fatura atual, projetada, seguinte, futuro e mapa de cartões', () => {
-            const resML = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { cartao: 'ML CRÉDITO' });
+        it('23. Filtro por cartão: filtra fatura atual, seguinte, futuro e mapa de cartões', () => {
+            const resML = calculateInvoiceSummary('2026-8', sampleTxs, [], { cartao: 'ML CRÉDITO' });
             assert.equal(resML.totalFaturaSelecionada, 530);
-            assert.equal(resML.totalPrevistoAssinaturas, 100);
-            assert.equal(resML.totalFaturaProjetada, 630);
-            assert.equal(resML.totalFaturaSeguinte, 530);
+            assert.equal(resML.totalFaturaSeguinte, 500);
             assert.equal(resML.totalRestanteFuturo, 2000);
             assert.deepStrictEqual(resML.cartoesMap, { 'ML CRÉDITO': 530 });
 
-            const resNu = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { cartao: 'Nubank' });
+            const resNu = calculateInvoiceSummary('2026-8', sampleTxs, [], { cartao: 'Nubank' });
             assert.equal(resNu.totalFaturaSelecionada, 270);
-            assert.equal(resNu.totalPrevistoAssinaturas, 0); // Gympass é ML CRÉDITO
-            assert.equal(resNu.totalFaturaProjetada, 270);
             assert.equal(resNu.totalFaturaSeguinte, 200);
             assert.equal(resNu.totalRestanteFuturo, 400);
             assert.deepStrictEqual(resNu.cartoesMap, { 'Nubank': 270 });
         });
 
-        it('24. Filtro por tipo de compra: parceladas, recorrentes e à vista', () => {
-            const resParc = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { type: 'parcelado' });
+        it('24. Filtro por tipo de compra: parceladas e à vista', () => {
+            const resParc = calculateInvoiceSummary('2026-8', sampleTxs, [], { type: 'parcelado' });
             assert.equal(resParc.totalFaturaSelecionada, 700); // 500 + 200
-            assert.equal(resParc.totalPrevistoAssinaturas, 0); // Gympass não é parcelado
-            assert.equal(resParc.totalFaturaProjetada, 700);
             assert.equal(resParc.totalFaturaSeguinte, 700);
             assert.equal(resParc.totalRestanteFuturo, 2400);
 
-            const resRec = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { type: 'recorrente' });
-            assert.equal(resRec.totalFaturaSelecionada, 30);
-            assert.equal(resRec.totalPrevistoAssinaturas, 100);
-            assert.equal(resRec.totalFaturaProjetada, 130);
-            assert.equal(resRec.totalFaturaSeguinte, 30);
-            assert.equal(resRec.totalRestanteFuturo, 0);
-
-            const resAv = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { type: 'avista' });
-            assert.equal(resAv.totalFaturaSelecionada, 70);
-            assert.equal(resAv.totalPrevistoAssinaturas, 0);
-            assert.equal(resAv.totalFaturaProjetada, 70);
+            const resAv = calculateInvoiceSummary('2026-8', sampleTxs, [], { type: 'avista' });
+            assert.equal(resAv.totalFaturaSelecionada, 100); // 30 + 70
             assert.equal(resAv.totalFaturaSeguinte, 0);
             assert.equal(resAv.totalRestanteFuturo, 0);
         });
 
         it('25. Filtro por categoria com normalização insensível', () => {
-            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { category: 'eletrônicos' });
+            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], { category: 'eletrônicos' });
             assert.equal(res.totalFaturaSelecionada, 700);
-            assert.equal(res.totalPrevistoAssinaturas, 0);
-            assert.equal(res.totalFaturaProjetada, 700);
             assert.equal(res.itemsNoMes.length, 2);
         });
 
         it('26. Combinação Cartão + Tipo de Compra', () => {
-            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { cartao: 'ML CRÉDITO', type: 'parcelado' });
+            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], { cartao: 'ML CRÉDITO', type: 'parcelado' });
             assert.equal(res.totalFaturaSelecionada, 500);
-            assert.equal(res.totalPrevistoAssinaturas, 0);
-            assert.equal(res.totalFaturaProjetada, 500);
             assert.equal(res.totalFaturaSeguinte, 500);
             assert.equal(res.totalRestanteFuturo, 2000);
             assert.deepStrictEqual(res.cartoesMap, { 'ML CRÉDITO': 500 });
         });
 
         it('27. Busca textual por termo em descrição, cartão e valor', () => {
-            const resSpotify = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { search: 'Spotify' });
+            const resSpotify = calculateInvoiceSummary('2026-8', sampleTxs, [], { search: 'Spotify' });
             assert.equal(resSpotify.totalFaturaSelecionada, 30);
             assert.equal(resSpotify.itemsNoMes.length, 1);
-
-            const resGym = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { search: 'Gympass' });
-            assert.equal(resGym.totalFaturaSelecionada, 0);
-            assert.equal(resGym.totalPrevistoAssinaturas, 100);
-            assert.equal(resGym.totalFaturaProjetada, 100);
         });
 
         it('28. Filtro sem correspondência zera totais e retorna cartoesMap vazio de forma segura', () => {
-            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], sampleOccurrences, { cartao: 'Cartão Inexistente' });
+            const res = calculateInvoiceSummary('2026-8', sampleTxs, [], { cartao: 'Cartão Inexistente' });
             assert.equal(res.totalFaturaSelecionada, 0);
             assert.equal(res.totalFaturaBruta, 0);
             assert.equal(res.totalLiquidadoNaCompetencia, 0);
             assert.equal(res.totalFaturaSeguinte, 0);
             assert.equal(res.totalRestanteFuturo, 0);
-            assert.equal(res.totalPrevistoAssinaturas, 0);
-            assert.equal(res.totalFaturaProjetada, 0);
             assert.deepStrictEqual(res.itemsNoMes, []);
             assert.deepStrictEqual(res.cartoesMap, {});
         });

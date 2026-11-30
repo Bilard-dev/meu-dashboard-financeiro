@@ -229,7 +229,7 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
         await expect(page.locator('#kpi-despesas')).toContainText('0,00');
     });
 
-    test('8. Recorrente começa somente na primeira fatura e projeta nos meses seguintes', async ({ page }) => {
+    test('8. Legado RECORRENTE fica apenas na fatura de origem e não projeta nos meses seguintes', async ({ page }) => {
         await setupAuthenticatedApp(page, {
             transactions: [
                 {
@@ -256,9 +256,9 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
         await page.selectOption('#monthSelector', '2026-9');
         await expect(page.locator('#kpi-despesas')).toContainText('55,90');
 
-        // Novembro/2026 -> 55,90
+        // Novembro/2026 -> 0,00 (sem projeção automática)
         await page.selectOption('#monthSelector', '2026-10');
-        await expect(page.locator('#kpi-despesas')).toContainText('55,90');
+        await expect(page.locator('#kpi-despesas')).toContainText('0,00');
     });
 
     test('9. Meta de categoria usa competência da fatura', async ({ page }) => {
@@ -575,11 +575,6 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
         await page.selectOption('#i_parcela_select', 'CUSTOM');
         await expect(page.locator('#i_valor_label')).toHaveText('4. Valor da Parcela (R$) *');
         await expect(page.locator('#i_fatura_destino_label')).toHaveText('Primeira Parcela na Fatura *');
-
-        // Seleciona Recorrente
-        await page.selectOption('#i_parcela_select', 'RECORRENTE');
-        await expect(page.locator('#i_valor_label')).toHaveText('4. Valor Mensal (R$) *');
-        await expect(page.locator('#i_fatura_destino_label')).toHaveText('Primeira Fatura de Cobrança *');
     });
 
 });

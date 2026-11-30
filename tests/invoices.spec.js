@@ -130,26 +130,11 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         expect(txGrupoId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     });
 
-    test('7. [PARCELAMENTOS 2.0] Compra RECORRENTE e à vista ficam com grupo_parcela_id = null', async ({ page }) => {
+    test('7. [PARCELAMENTOS 2.0] Compra à vista fica com grupo_parcela_id = null', async ({ page }) => {
         await setupAuthenticatedApp(page);
         const today = new Date().toISOString().slice(0, 10);
 
-        // 1. Cadastra compra recorrente
-        await page.getByRole('button', { name: '➕ Novo Registro' }).click();
-        await page.locator('#i_tipo').selectOption('Despesa');
-        await page.locator('#i_data').fill(today);
-        await page.locator('#i_descricao').fill('Spotify Premium');
-        await page.locator('#i_valor').fill('34.90');
-        await page.locator('#i_pagamento').selectOption('Cartão de Crédito');
-        await page.locator('#i_cartao').selectOption('Nubank');
-        await page.locator('#i_parcela_select').selectOption('RECORRENTE');
-        await page.locator('#i_categoria').selectOption('Lazer');
-        await page.locator('#btnSalvar').click();
-
-        await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
-        await expect(page.locator('#resumoExtratoTableBody')).toContainText('Spotify Premium');
-
-        // 2. Cadastra compra à vista no cartão
+        // Cadastra compra à vista no cartão
         await page.getByRole('button', { name: '➕ Novo Registro' }).click();
         await page.locator('#i_tipo').selectOption('Despesa');
         await page.locator('#i_data').fill(today);
@@ -165,15 +150,12 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         await expect(page.locator('#resumoExtratoTableBody')).toContainText('Café Expresso');
 
         const resultados = await page.evaluate(() => {
-            const spotify = typeof globalData !== 'undefined' ? globalData.find(d => d.desc.includes('Spotify Premium')) : null;
             const cafe = typeof globalData !== 'undefined' ? globalData.find(d => d.desc.includes('Café Expresso')) : null;
             return {
-                spotifyGrupo: spotify ? spotify.grupo_parcela_id : 'NOT_FOUND',
                 cafeGrupo: cafe ? cafe.grupo_parcela_id : 'NOT_FOUND'
             };
         });
 
-        expect(resultados.spotifyGrupo).toBeNull();
         expect(resultados.cafeGrupo).toBeNull();
     });
 

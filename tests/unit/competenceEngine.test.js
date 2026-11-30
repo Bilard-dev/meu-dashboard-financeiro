@@ -195,7 +195,7 @@ describe('competenceEngine — getExpensesByCompetence', () => {
         assert.equal(mar.length, 0);
     });
 
-    it('9. deve alocar despesas recorrentes no mês inicial e em todos os meses futuros', () => {
+    it('9. despesas legadas com marcação RECORRENTE não projetam mais em meses futuros', () => {
         const txs = [
             {
                 id: 'rec-1',
@@ -215,22 +215,15 @@ describe('competenceEngine — getExpensesByCompetence', () => {
         // Mês da compra
         const ago = getExpensesByCompetence('2026-7', txs);
         assert.equal(ago.length, 1);
-        assert.equal(ago[0].parcelaExibida, '🔄 Recorrente');
+        assert.equal(ago[0].parcelaExibida, 'À vista');
 
-        // Meses futuros
-        const set = getExpensesByCompetence('2026-8', txs);
-        assert.equal(set.length, 1);
-        assert.equal(set[0].parcelaExibida, '🔄 Recorrente');
-
-        const dez = getExpensesByCompetence('2026-11', txs);
-        assert.equal(dez.length, 1);
-
-        const anoQueVem = getExpensesByCompetence('2027-5', txs);
-        assert.equal(anoQueVem.length, 1);
+        // Meses futuros não projetam recorrência
+        assert.equal(getExpensesByCompetence('2026-8', txs).length, 0);
+        assert.equal(getExpensesByCompetence('2026-11', txs).length, 0);
+        assert.equal(getExpensesByCompetence('2027-5', txs).length, 0);
 
         // Mês anterior não deve ter
-        const jul = getExpensesByCompetence('2026-6', txs);
-        assert.equal(jul.length, 0);
+        assert.equal(getExpensesByCompetence('2026-6', txs).length, 0);
     });
 
     it('10. deve deduplicar parcelas registradas com grupo_parcela_id', () => {
@@ -374,16 +367,15 @@ describe('competenceEngine — getExpensesByCompetence', () => {
 
                 let initAtual = 1, total = 1;
                 let isParcelado = false;
-                let isRecorrente = item.parcela === 'RECORRENTE';
 
-                if (!isRecorrente && item.parcela && item.parcela.includes('/')) {
+                if (item.parcela && item.parcela.includes('/')) {
                     const parts = item.parcela.split('/');
                     initAtual = parseInt(parts[0]) || 1;
                     total = parseInt(parts[1]) || 1;
                     isParcelado = true;
                 }
 
-                if (isParcelado || isRecorrente) {
+                if (isParcelado) {
                     const safeDesc = (item.desc || '').replace(/\[.*?\]/g, '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeCartao = (item.cartao || item.pagamento || '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeValue = Math.round(item.value);
@@ -391,8 +383,6 @@ describe('competenceEngine — getExpensesByCompetence', () => {
                     let key = '';
                     if (item.grupo_parcela_id) {
                         key = `GROUP_${item.grupo_parcela_id}`;
-                    } else if (isRecorrente) {
-                        key = `${safeDesc}_${safeCartao}_${safeValue}_REC`;
                     } else {
                         let faturaOffset = item.faturaDestino === 'PROXIMA' ? 1 : 0;
                         if (item.faturaDestino && item.faturaDestino.includes('-')) {
@@ -412,15 +402,15 @@ describe('competenceEngine — getExpensesByCompetence', () => {
                     }
 
                     if (!purchasesMap.has(key)) {
-                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                     } else {
                         const existing = purchasesMap.get(key);
                         if (pDate < existing.seedDate) {
-                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                         }
                     }
                 } else {
-                    avistaItems.push({ ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                    avistaItems.push({ ...item, initAtual, total, isParcelado, seedDate: pDate });
                 }
             });
 
@@ -443,14 +433,12 @@ describe('competenceEngine — getExpensesByCompetence', () => {
                 const deltaTarget = (targetYear * 12 + targetMonth) - (pYear * 12 + pMonth);
                 const parcelaNoMesTarget = item.initAtual + deltaTarget;
 
-                const pertenceNoMesTarget = item.isRecorrente
-                    ? (deltaTarget >= 0)
-                    : (item.isParcelado ? (parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total) : (deltaTarget === 0));
+                const pertenceNoMesTarget = item.isParcelado ? (parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total) : (deltaTarget === 0);
 
                 if (pertenceNoMesTarget) {
                     cardExpensesInMonth.push({
                         ...item,
-                        parcelaExibida: item.isRecorrente ? '🔄 Recorrente' : (item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista'),
+                        parcelaExibida: item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista',
                         parcelaNoMes: parcelaNoMesTarget
                     });
                 }

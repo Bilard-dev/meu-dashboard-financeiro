@@ -48,7 +48,6 @@ test.describe('Mobile - Lançador Rápido de Bolso', () => {
         await expect(parcelaSelect).toContainText('2x (1/2)');
         await expect(parcelaSelect).toContainText('3x (1/3)');
         await expect(parcelaSelect).toContainText('12x (1/12)');
-        await expect(parcelaSelect).toContainText('Recorrente');
         await expect(parcelaSelect).toContainText('Outro');
     });
 
@@ -124,32 +123,6 @@ test.describe('Mobile - Lançador Rápido de Bolso', () => {
         await page.getByRole('button', { name: /Faturas & Parcelas/i }).click();
         await expect(page.locator('#parcelasTableBody')).toContainText('Notebook Dell');
         await expect(page.locator('#parcelasTableBody')).toContainText('1/12');
-    });
-
-    test('6. Lançamento de despesa recorrente / assinatura no cartão via mobile', async ({ page }) => {
-        await setupAuthenticatedApp(page);
-
-        await page.getByRole('button', { name: /Lançador Celular/i }).click();
-
-        await page.locator('#m_descricao').fill('Assinatura Spotify Duo');
-        await page.locator('#m_valor').fill('34.90');
-        await page.locator('#m_categoria').selectOption('Lazer');
-        await page.locator('#m_pagamento').selectOption('Cartão de Crédito');
-        await page.locator('#m_pagamento').dispatchEvent('change');
-
-        await page.locator('#m_cartao').selectOption({ index: 1 });
-        await page.locator('#m_parcela_select').selectOption('RECORRENTE');
-
-        await page.getByRole('button', { name: 'Lançar Gasto Agora' }).click();
-
-        await expect(page.locator('#mobileQuickView')).toBeHidden();
-        await expect(page.locator('#resumoExtratoTableBody')).toContainText('Assinatura Spotify Duo');
-
-        // Verifica na aba Parcelas como recorrente
-        await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Faturas & Parcelas/i }).click();
-        await expect(page.locator('#parcelasTableBody')).toContainText('Assinatura Spotify Duo');
-        await expect(page.locator('#parcelasTableBody')).toContainText('Recorrente');
     });
 
 });

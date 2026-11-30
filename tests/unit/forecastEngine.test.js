@@ -50,7 +50,6 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
             assert.equal(m.totalComprometido, 0);
             assert.equal(m.totalCartao, 0);
             assert.equal(m.totalParcelas, 0);
-            assert.equal(m.totalRecorrentes, 0);
             assert.equal(m.totalOutros, 0);
             assert.equal(m.receitasConfirmadas, 0);
             assert.equal(m.investimentosConfirmados, 0);
@@ -124,17 +123,17 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
         assert.equal(res[3].items.length, 0);
     });
 
-    it('9. recorrente: projeta continuamente em todos os meses do horizonte', () => {
+    it('9. legado RECORRENTE não projeta mais em meses futuros', () => {
         const txs = [
             { id: 'rec', type: 'DESPESA', value: 39.90, pagamento: 'Cartão de Crédito', cartao: 'Nubank', rawDate: '2026-08-01', year: 2026, month: 7, parcela: 'RECORRENTE', faturaDestino: 'ATUAL', category: 'Serviços' }
         ];
-        const res = calculateFinancialForecast('2026-7', 6, txs);
-        res.forEach(m => {
-            assert.equal(m.totalComprometido, 39.90);
-            assert.equal(m.totalRecorrentes, 39.90);
-            assert.equal(m.totalCartao, 39.90);
-            assert.equal(m.items[0].parcelaExibida, '🔄 Recorrente');
-        });
+        const res = calculateFinancialForecast('2026-7', 4, txs);
+        assert.equal(res[0].totalComprometido, 39.90);
+        assert.equal(res[0].totalCartao, 39.90);
+        assert.equal(res[0].items[0].parcelaExibida, 'À vista');
+        for (let idx = 1; idx < res.length; idx++) {
+            assert.equal(res[idx].totalComprometido, 0);
+        }
     });
 
     it('10. receita futura confirmada: agrega no mês correspondente sem misturar com obrigações', () => {
@@ -232,28 +231,26 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
 
         const res = calculateFinancialForecast('2026-7', 3, txs);
 
-        // Mês 0 (Agosto): 200 (pix) + 300 (cartão à vista) + 150 (parc 1/3) + 45 (rec) = 695
+        // Mês 0 (Agosto): 200 (pix) + 300 (cartão à vista) + 150 (parc 1/3) + 45 (legado tratado como à vista) = 695
         assert.equal(res[0].totalComprometido, 695);
         assert.equal(res[0].receitasConfirmadas, 8000);
         assert.equal(res[0].investimentosConfirmados, 1000);
         assert.equal(res[0].totalCartao, 495);
         assert.equal(res[0].totalParcelas, 150);
-        assert.equal(res[0].totalRecorrentes, 45);
         assert.equal(res[0].totalOutros, 200);
 
-        // Mês 1 (Setembro): 150 (parc 2/3) + 45 (rec) = 195
-        assert.equal(res[1].totalComprometido, 195);
+        // Mês 1 (Setembro): 150 (parc 2/3)
+        assert.equal(res[1].totalComprometido, 150);
         assert.equal(res[1].receitasConfirmadas, 8000);
         assert.equal(res[1].investimentosConfirmados, 0);
-        assert.equal(res[1].totalCartao, 195);
+        assert.equal(res[1].totalCartao, 150);
         assert.equal(res[1].totalParcelas, 150);
-        assert.equal(res[1].totalRecorrentes, 45);
         assert.equal(res[1].totalOutros, 0);
 
-        // Mês 2 (Outubro): 150 (parc 3/3) + 45 (rec) = 195
-        assert.equal(res[2].totalComprometido, 195);
+        // Mês 2 (Outubro): 150 (parc 3/3)
+        assert.equal(res[2].totalComprometido, 150);
         assert.equal(res[2].receitasConfirmadas, 0);
-        assert.equal(res[2].totalCartao, 195);
+        assert.equal(res[2].totalCartao, 150);
     });
 
     it('17. equivalência estrutural com a implementação legada de getFinancialForecast', () => {
@@ -291,22 +288,19 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
                 const pMonth = pDate.getMonth();
                 let initAtual = 1, total = 1;
                 let isParcelado = false;
-                let isRecorrente = item.parcela === 'RECORRENTE';
-                if (!isRecorrente && item.parcela && item.parcela.includes('/')) {
+                if (item.parcela && item.parcela.includes('/')) {
                     const parts = item.parcela.split('/');
                     initAtual = parseInt(parts[0]) || 1;
                     total = parseInt(parts[1]) || 1;
                     isParcelado = true;
                 }
-                if (isParcelado || isRecorrente) {
+                if (isParcelado) {
                     const safeDesc = (item.desc || '').replace(/\[.*?\]/g, '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeCartao = (item.cartao || item.pagamento || '').trim().toLowerCase().replace(/\s+/g, '');
                     const safeValue = Math.round(item.value);
                     let key = '';
                     if (item.grupo_parcela_id) {
                         key = `GROUP_${item.grupo_parcela_id}`;
-                    } else if (isRecorrente) {
-                        key = `${safeDesc}_${safeCartao}_${safeValue}_REC`;
                     } else {
                         let faturaOffset = item.faturaDestino === 'PROXIMA' ? 1 : 0;
                         if (item.faturaDestino && item.faturaDestino.includes('-')) {
@@ -321,15 +315,15 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
                         key = `${safeDesc}_${safeCartao}_${safeValue}_${total}_${originalYear}_${originalMonth}`;
                     }
                     if (!purchasesMap.has(key)) {
-                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                        purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                     } else {
                         const existing = purchasesMap.get(key);
                         if (pDate < existing.seedDate) {
-                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                            purchasesMap.set(key, { ...item, initAtual, total, isParcelado, seedDate: pDate });
                         }
                     }
                 } else {
-                    avistaItems.push({ ...item, initAtual, total, isParcelado, isRecorrente, seedDate: pDate });
+                    avistaItems.push({ ...item, initAtual, total, isParcelado, seedDate: pDate });
                 }
             });
             const baseItemsToProject = [...Array.from(purchasesMap.values()), ...avistaItems];
@@ -346,11 +340,11 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
                 pMonth += faturaOffset;
                 const deltaTarget = (targetYear * 12 + targetMonth) - (pYear * 12 + pMonth);
                 const parcelaNoMesTarget = item.initAtual + deltaTarget;
-                const pertenceNoMesTarget = item.isRecorrente ? (deltaTarget >= 0) : (item.isParcelado ? (parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total) : (deltaTarget === 0));
+                const pertenceNoMesTarget = item.isParcelado ? (parcelaNoMesTarget >= 1 && parcelaNoMesTarget <= item.total) : (deltaTarget === 0);
                 if (pertenceNoMesTarget) {
                     cardExpensesInMonth.push({
                         ...item,
-                        parcelaExibida: item.isRecorrente ? '🔄 Recorrente' : (item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista'),
+                        parcelaExibida: item.isParcelado ? `${parcelaNoMesTarget}/${item.total}` : 'À vista',
                         parcelaNoMes: parcelaNoMesTarget
                     });
                 }
@@ -389,8 +383,7 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
                 const totalComprometido = items.reduce((acc, item) => acc + item.value, 0);
                 const cartaoItems = items.filter(item => item.cartao || item.pagamento === 'Cartão de Crédito');
                 const parcelasItems = items.filter(item => item.isParcelado);
-                const recorrentesItems = items.filter(item => item.isRecorrente);
-                const outrosItems = items.filter(item => !item.cartao && item.pagamento !== 'Cartão de Crédito' && !item.isParcelado && !item.isRecorrente);
+                const outrosItems = items.filter(item => !item.cartao && item.pagamento !== 'Cartão de Crédito' && !item.isParcelado);
                 const byCard = {};
                 cartaoItems.forEach(item => {
                     const cardName = item.cartao || 'Cartão';
@@ -418,17 +411,11 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
                     totalComprometido,
                     totalCartao: cartaoItems.reduce((acc, d) => acc + d.value, 0),
                     totalParcelas: parcelasItems.reduce((acc, d) => acc + d.value, 0),
-                    totalRecorrentes: recorrentesItems.reduce((acc, d) => acc + d.value, 0),
                     totalOutros: outrosItems.reduce((acc, d) => acc + d.value, 0),
                     receitasConfirmadas,
                     investimentosConfirmados,
                     byCard,
                     byCategory,
-                    totalPrevistoAssinaturas: 0,
-                    totalPrevistoPix: 0,
-                    totalPrevistoAgendamentos: 0,
-                    totalProjetadoComPrevisao: totalComprometido,
-                    scheduledOccurrences: [],
                     items
                 });
             }
@@ -636,45 +623,6 @@ describe('forecastEngine — Motor Puro de Previsão Financeira 2.0', () => {
             assert.equal(res[2].totalComprometido, 200);
             assert.equal(res[2].totalParcelas, 200);
             assert.equal(res[2].items[0].obrigacaoRestante, 200);
-        });
-
-        it('9. Preservação rigorosa da Fase 4.6 (PREVISTO ≠ REALIZADO) junto com Liquidação Antecipada', () => {
-            const occs = [
-                {
-                    id: 'occ-1',
-                    tipo: 'assinatura_cartao',
-                    valor_previsto: 49.90,
-                    data_prevista: '2026-08-15',
-                    status: 'PREVISTA'
-                },
-                {
-                    id: 'occ-2',
-                    tipo: 'pix_agendado',
-                    valor_previsto: 100.00,
-                    data_prevista: '2026-08-20',
-                    status: 'PREVISTA'
-                }
-            ];
-
-            const settlement = {
-                id: 'set-1',
-                transacao_id: 'tx-cc-1',
-                parcela_numero: 1,
-                valor: 500,
-                forma_liquidacao: 'PIX',
-                data_liquidacao: '2026-08-15',
-                status: 'ATIVA'
-            };
-
-            const res = calculateFinancialForecast('2026-7', 2, [baseCompraCartao], [settlement], occs);
-
-            // Comprometido efetivo (cartão liquidado) = 0
-            assert.equal(res[0].totalComprometido, 0);
-            // Previsões de agendamento permanecem intactas
-            assert.equal(res[0].totalPrevistoAssinaturas, 49.90);
-            assert.equal(res[0].totalPrevistoPix, 100.00);
-            assert.equal(res[0].totalPrevistoAgendamentos, 149.90);
-            assert.equal(res[0].totalProjetadoComPrevisao, 149.90);
         });
     });
 });

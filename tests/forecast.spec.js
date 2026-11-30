@@ -72,7 +72,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
         await expect(cards.nth(3)).toContainText('R$ 0,00');
     });
 
-    test('5. Despesa Recorrente projeta continuamente em todos os meses sem ser tratada como dívida finita', async ({ page }) => {
+    test('5. Legado RECORRENTE não projeta mais em meses futuros na previsão', async ({ page }) => {
         const customTxs = [
             {
                 id: 'tx-rec1',
@@ -95,8 +95,9 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
         await page.click('#btnHorizon6');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
-        for (let i = 0; i < 6; i++) {
-            await expect(cards.nth(i)).toContainText('R$ 55,90');
+        await expect(cards.nth(0)).toContainText('R$ 55,90');
+        for (let i = 1; i < 6; i++) {
+            await expect(cards.nth(i)).toContainText('R$ 0,00');
         }
     });
 
@@ -277,7 +278,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
         await expect(page.locator('#forecastByCategoryList')).toContainText('Saúde');
         await expect(page.locator('#forecastByCategoryList')).toContainText('R$ 120,00');
         await expect(page.locator('#forecastItemsTableBody')).toContainText('Academia Mensal');
-        await expect(page.locator('#forecastItemsTableBody')).toContainText('🔄 Recorrente');
+        await expect(page.locator('#forecastItemsTableBody')).toContainText('À vista');
     });
 
     test('12. Widget de resumo no Dashboard principal exibe os próximos 3 meses com botão para previsão', async ({ page }) => {

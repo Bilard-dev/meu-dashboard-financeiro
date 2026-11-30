@@ -18,7 +18,7 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
             categoria: 'Eletrônicos'
         },
         {
-            id: 'tx-ml-rec',
+            id: 'tx-ml-av',
             user_id: 'test-user-uuid-1234',
             tipo: 'Despesa',
             data: '2026-09-05',
@@ -26,7 +26,7 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
             valor: 30.00,
             pagamento: 'Cartão de Crédito',
             cartao: 'ML CRÉDITO',
-            parcela: 'RECORRENTE',
+            parcela: '',
             categoria: 'Lazer'
         },
         {
@@ -55,40 +55,9 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
         }
     ];
 
-    const testSchedules = [
-        {
-            id: 'sched-gym',
-            user_id: 'test-user-uuid-1234',
-            descricao: 'Gympass',
-            valor_previsto: 100.00,
-            categoria: 'Saúde',
-            tipo: 'assinatura_cartao',
-            cartao: 'ML CRÉDITO',
-            dia_vencimento: 15,
-            ativo: true
-        }
-    ];
-
-    const testOccurrences = [
-        {
-            id: 'occ-gym-2026-09',
-            agendamento_id: 'sched-gym',
-            user_id: 'test-user-uuid-1234',
-            descricao: 'Gympass',
-            valor_previsto: 100.00,
-            data_prevista: '2026-09-15',
-            tipo: 'assinatura_cartao',
-            status: 'PREVISTA',
-            cartao: 'ML CRÉDITO',
-            categoria: 'Saúde'
-        }
-    ];
-
     test('1. Cenário Base (Todos os Cartões) vs Filtro por Cartão ML CRÉDITO', async ({ page }) => {
         await setupAuthenticatedApp(page, {
-            transactions: testTransactions,
-            schedules: testSchedules,
-            occurrences: testOccurrences
+            transactions: testTransactions
         });
 
         await page.getByRole('button', { name: /Parcelas/i }).click();
@@ -99,24 +68,20 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
 
         // Sem filtros:
         // Total Fatura: 500 + 30 + 70 + 200 = 800
-        // Total Fatura Projetada: 800 + 100 = 900
-        // Total Fatura Próxima: 500 (Notebook 2/5) + 30 (Spotify) + 200 (Celular 2/3) = 730
+        // Total Fatura Próxima: 500 (Notebook 2/5) + 200 (Celular 2/3) = 700
         // Total Futuro Restante: 4 * 500 (2000) + 2 * 200 (400) = 2400
         await expect(page.locator('#kpi-fatura-atual')).toContainText('800,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('900,00');
-        await expect(page.locator('#kpi-fatura-proxima')).toContainText('730,00');
+        await expect(page.locator('#kpi-fatura-proxima')).toContainText('700,00');
         await expect(page.locator('#kpi-parcela-total-restante')).toContainText('2.400,00');
 
         // Agora filtra por Cartão: ML CRÉDITO
         await page.locator('#parcelasCartaoFilter').selectOption('ML CRÉDITO');
 
         // O card de fatura atual DEVE refletir apenas ML CRÉDITO (500 + 30 = 530,00)
-        // A Fatura Projetada DEVE refletir ML CRÉDITO (530 + 100 = 630,00)
-        // A Fatura Próxima DEVE refletir apenas ML CRÉDITO (500 + 30 = 530,00)
+        // A Fatura Próxima DEVE refletir apenas ML CRÉDITO (500,00)
         // O Total Futuro DEVE refletir apenas ML CRÉDITO (4 * 500 = 2000,00)
         await expect(page.locator('#kpi-fatura-atual')).toContainText('530,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('630,00');
-        await expect(page.locator('#kpi-fatura-proxima')).toContainText('530,00');
+        await expect(page.locator('#kpi-fatura-proxima')).toContainText('500,00');
         await expect(page.locator('#kpi-parcela-total-restante')).toContainText('2.000,00');
 
         // Gastos por Cartão deve exibir apenas ML CRÉDITO com 100% de participação
@@ -128,15 +93,13 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
         // Limpar filtro de cartão (Todos os Cartões)
         await page.locator('#parcelasCartaoFilter').selectOption('all');
         await expect(page.locator('#kpi-fatura-atual')).toContainText('800,00');
-        await expect(page.locator('#kpi-fatura-proxima')).toContainText('730,00');
+        await expect(page.locator('#kpi-fatura-proxima')).toContainText('700,00');
         await expect(page.locator('#kpi-parcela-total-restante')).toContainText('2.400,00');
     });
 
-    test('2. Filtro por Tipo de Compra: Parceladas vs Recorrentes vs À vista', async ({ page }) => {
+    test('2. Filtro por Tipo de Compra: Parceladas vs À vista', async ({ page }) => {
         await setupAuthenticatedApp(page, {
-            transactions: testTransactions,
-            schedules: testSchedules,
-            occurrences: testOccurrences
+            transactions: testTransactions
         });
 
         await page.getByRole('button', { name: /Parcelas/i }).click();
@@ -145,28 +108,17 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
         // Filtro: Parceladas
         await page.locator('#parcelasTypeFilter').selectOption('parcelado');
         // Parceladas: Notebook (500) + Celular (200) = 700,00
-        // Assinatura Gympass não é parcelada, logo Projetada = 700,00
         await expect(page.locator('#kpi-fatura-atual')).toContainText('700,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('700,00');
-
-        // Filtro: Recorrentes
-        await page.locator('#parcelasTypeFilter').selectOption('recorrente');
-        // Recorrente: Spotify (30,00), Gympass previsto (100,00)
-        await expect(page.locator('#kpi-fatura-atual')).toContainText('30,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('130,00');
 
         // Filtro: À vista
         await page.locator('#parcelasTypeFilter').selectOption('avista');
-        // À vista: Almoço (70,00)
-        await expect(page.locator('#kpi-fatura-atual')).toContainText('70,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('70,00');
+        // À vista: Spotify (30,00) + Almoço (70,00) = 100,00
+        await expect(page.locator('#kpi-fatura-atual')).toContainText('100,00');
     });
 
     test('3. Filtro por Categoria: Eletrônicos', async ({ page }) => {
         await setupAuthenticatedApp(page, {
-            transactions: testTransactions,
-            schedules: testSchedules,
-            occurrences: testOccurrences
+            transactions: testTransactions
         });
 
         await page.getByRole('button', { name: /Parcelas/i }).click();
@@ -175,14 +127,11 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
         await page.locator('#parcelasCategoryFilter').selectOption('Eletrônicos');
         // Eletrônicos: Notebook (500) + Celular (200) = 700,00
         await expect(page.locator('#kpi-fatura-atual')).toContainText('700,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('700,00');
     });
 
     test('4. Combinação: Cartão ML CRÉDITO + Tipo Parceladas', async ({ page }) => {
         await setupAuthenticatedApp(page, {
-            transactions: testTransactions,
-            schedules: testSchedules,
-            occurrences: testOccurrences
+            transactions: testTransactions
         });
 
         await page.getByRole('button', { name: /Parcelas/i }).click();
@@ -193,14 +142,11 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
 
         // ML CRÉDITO Parcelado: Notebook (500,00)
         await expect(page.locator('#kpi-fatura-atual')).toContainText('500,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('500,00');
     });
 
     test('5. Busca por Descrição: Spotify', async ({ page }) => {
         await setupAuthenticatedApp(page, {
-            transactions: testTransactions,
-            schedules: testSchedules,
-            occurrences: testOccurrences
+            transactions: testTransactions
         });
 
         await page.getByRole('button', { name: /Parcelas/i }).click();
@@ -209,6 +155,5 @@ test.describe('HOTFIX 5-D - Filtros da Aba Cartão e Parcelas atualizam Cards e 
         await page.locator('#parcelasSearchInput').fill('Spotify');
         // Apenas Spotify: 30,00
         await expect(page.locator('#kpi-fatura-atual')).toContainText('30,00');
-        await expect(page.locator('#kpi-fatura-projetada')).toContainText('30,00');
     });
 });

@@ -7018,17 +7018,51 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             const pagMap = outflows.byPaymentMethod || {};
 
             const sorted = Object.entries(pagMap).filter(([_, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-            if (sorted.length === 0) {
+
+            let faturaProxima = 0;
+            if (ym && ym !== 'all' && typeof calculateInvoiceSummary === 'function') {
+                try {
+                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements, globalScheduleOccurrences);
+                    if (invoiceInfo && typeof invoiceInfo.totalFaturaSeguinte === 'number') {
+                        faturaProxima = invoiceInfo.totalFaturaSeguinte;
+                    }
+                } catch (e) {
+                    console.warn('[renderDespesasDetalhes] Erro ao obter fatura seguinte:', e);
+                }
+            }
+
+            const isMobile = window.innerWidth <= 768;
+            const lines = [];
+
+            // 1. Processa Cartão de Crédito com Fatura Atual e Próxima Fatura
+            const cartaoVal = pagMap['Cartão de Crédito'] || pagMap['Cartão'] || 0;
+            if (cartaoVal > 0) {
+                if (faturaProxima > 0) {
+                    lines.push(`Cartão <b class="money">${fmt(cartaoVal)}</b> · Próx. <b class="money">${fmt(faturaProxima)}</b>`);
+                } else {
+                    lines.push(`Cartão <b class="money">${fmt(cartaoVal)}</b>`);
+                }
+            } else if (faturaProxima > 0) {
+                lines.push(`Cartão <b class="money">R$ 0,00</b> · Próx. <b class="money">${fmt(faturaProxima)}</b>`);
+            }
+
+            // 2. Outros meios de pagamento (PIX, Dinheiro, etc.)
+            const maxOutros = (isMobile && faturaProxima > 0) ? 1 : 2;
+            sorted
+                .filter(([meio]) => !meio.includes('Cartão'))
+                .slice(0, maxOutros)
+                .forEach(([meio, val]) => {
+                    lines.push(`${escapeHtml(meio)} <b class="money">${fmt(val)}</b>`);
+                });
+
+            if (lines.length === 0) {
                 container.innerHTML = 'Sem despesas no período';
                 return;
             }
 
-            const lines = sorted.slice(0, 2).map(([meio, val]) => {
-                const label = meio === 'Cartão de Crédito' ? 'Cartão' : escapeHtml(meio);
-                return `${label} <b class="money">${fmt(val)}</b>`;
-            });
-            const sep = window.innerWidth <= 768 ? ' · ' : '<br>';
-            container.innerHTML = lines.join(sep);
+            container.title = faturaProxima > 0 ? `Fatura deste mês: ${fmt(cartaoVal)} | Próxima fatura: ${fmt(faturaProxima)}` : '';
+            const sep = isMobile ? ' · ' : '<br>';
+            container.innerHTML = lines.slice(0, isMobile ? (faturaProxima > 0 ? 2 : 3) : 2).join(sep);
         }
 
         function renderInvestimentosDetalhes(investArr, totalInvest, totalReceitas) {

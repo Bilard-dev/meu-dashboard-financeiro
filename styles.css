@@ -2852,6 +2852,12 @@
         .forecast-link:hover {
             text-decoration: underline;
         }
+        .forecast-link-desk {
+            display: inline;
+        }
+        .forecast-link-mob {
+            display: none;
+        }
 
         /* Extrato & Filtros */
         .tools {
@@ -3283,6 +3289,12 @@
                 font-size: 13.5px !important;
                 cursor: pointer !important;
                 text-decoration: none !important;
+            }
+            .forecast-link-desk {
+                display: none !important;
+            }
+            .forecast-link-mob {
+                display: inline !important;
             }
             .strip,
             #dashboardForecastCards {

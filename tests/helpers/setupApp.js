@@ -47,6 +47,7 @@ async function setupAuthenticatedApp(page, {
     cartoes = JSON.parse(JSON.stringify(mockCartoes)),
     tags = JSON.parse(JSON.stringify(mockTags)),
     settlements = [],
+    subscriptions = [],
     schedules = [],
     occurrences = [],
     budgets = null,
@@ -61,6 +62,7 @@ async function setupAuthenticatedApp(page, {
     let inMemoryCartoes = [...cartoes];
     let inMemoryTags = [...tags];
     let inMemorySettlements = [...settlements];
+    let inMemorySubscriptions = [...subscriptions];
     let inMemorySchedules = [...schedules];
     let inMemoryOccurrences = [...occurrences];
 
@@ -447,6 +449,73 @@ async function setupAuthenticatedApp(page, {
                         contentType: 'application/json',
                         body: JSON.stringify({ message: 'permission denied for table liquidacoes_credito' })
                     });
+                }
+            }
+
+            // Mock de Assinaturas 2.0 (REST)
+            if (pathname.includes('/rest/v1/assinaturas')) {
+                const acceptHeader = route.request().headers()['accept'] || '';
+                const wantsSingleObject = acceptHeader.includes('vnd.pgrst.object+json');
+                const targetUser = getQueryParam(urlObj.search, 'user_id');
+
+                if (method === 'GET') {
+                    let items = [...inMemorySubscriptions];
+                    if (targetUser) items = items.filter(s => s.user_id === targetUser);
+                    items.sort((a, b) => (Number(a.dia_cobranca) || 1) - (Number(b.dia_cobranca) || 1));
+                    return route.fulfill({
+                        status: 200,
+                        contentType: 'application/json',
+                        headers: { 'content-range': `0-${Math.max(0, items.length - 1)}/${items.length}` },
+                        body: JSON.stringify(items)
+                    });
+                }
+
+                if (method === 'POST') {
+                    const postData = route.request().postDataJSON();
+                    const newItems = Array.isArray(postData) ? postData : [postData];
+                    const createdItems = newItems.map((item, idx) => ({
+                        id: item.id || `sub-created-${Date.now()}-${idx}`,
+                        ultimo_mes_lancado: null,
+                        ativa: true,
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString(),
+                        ...item
+                    }));
+                    inMemorySubscriptions.push(...createdItems);
+                    return route.fulfill({
+                        status: 201,
+                        contentType: 'application/json',
+                        body: JSON.stringify(wantsSingleObject ? createdItems[0] : createdItems)
+                    });
+                }
+
+                if (method === 'PATCH') {
+                    const patchData = route.request().postDataJSON();
+                    const targetId = getQueryParam(urlObj.search, 'id');
+                    const updatedItems = [];
+                    inMemorySubscriptions.forEach(s => {
+                        const matchId = !targetId || String(s.id) === String(targetId);
+                        const matchUser = !targetUser || String(s.user_id) === String(targetUser);
+                        if (matchId && matchUser) {
+                            Object.assign(s, patchData, { updated_at: new Date().toISOString() });
+                            updatedItems.push(s);
+                        }
+                    });
+                    return route.fulfill({
+                        status: 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify(wantsSingleObject ? (updatedItems[0] || patchData) : updatedItems)
+                    });
+                }
+
+                if (method === 'DELETE') {
+                    const targetId = getQueryParam(urlObj.search, 'id');
+                    inMemorySubscriptions = inMemorySubscriptions.filter(s => {
+                        const matchId = !targetId || String(s.id) === String(targetId);
+                        const matchUser = !targetUser || String(s.user_id) === String(targetUser);
+                        return !(matchId && matchUser);
+                    });
+                    return route.fulfill({ status: 204, body: '' });
                 }
             }
 
@@ -1642,7 +1711,8 @@ async function setupAuthenticatedApp(page, {
         getSubcategories: () => inMemorySubcategorias,
         getCards: () => inMemoryCartoes,
         getTags: () => inMemoryTags,
-        getSettlements: () => inMemorySettlements
+        getSettlements: () => inMemorySettlements,
+        getSubscriptions: () => inMemorySubscriptions
     };
 }
 

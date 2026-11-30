@@ -563,6 +563,7 @@ describe('invoiceCalculator — Calculadora Pura de Faturas e Parcelamentos', ()
                 totalFaturaBruta: totalFaturaSelecionada,
                 totalLiquidadoNaCompetencia: 0,
                 totalFaturaSeguinte,
+                totalAssinaturasProximaFatura: 0,
                 totalRestanteFuturo,
                 itemsNoMes,
                 cartoesMap

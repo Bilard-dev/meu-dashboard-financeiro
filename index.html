@@ -658,6 +658,17 @@
                                     <option value="all">Todas</option>
                                 </select>
                             </div>
+
+                            <button type="button" class="fatura-subs-manage-btn" id="btnOpenSubscriptionsModal" onclick="openSubscriptionsModal()" title="Gerenciar assinaturas">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                    <path d="M3 3v5h5"/>
+                                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                                    <path d="M16 16h5v5"/>
+                                </svg>
+                                <span>Assinaturas</span>
+                                <span class="fatura-subs-count-badge" id="faturaSubsActiveCount">0</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -709,6 +720,9 @@
                     </div>
                     <div id="cartoesSummaryContainer" class="fatura-cards-grid"></div>
                 </div>
+
+                <!-- SEÇÃO 1.5: ASSINATURAS PENDENTES DO MÊS (SEMI-AUTOMÁTICO) -->
+                <div id="faturaSubscriptionsBanner" class="fatura-subs-banner" style="display:none;"></div>
 
                 <!-- SEÇÃO 2: TABELA DE COMPRAS E ASSINATURAS DO MÊS (REDESIGN 2026) -->
                 <div class="fatura-section-card fatura-table-card">
@@ -1909,6 +1923,68 @@
         </div>
     </div>
 
+    <!-- MODAL DE ASSINATURAS 2.0 (SEMI-AUTOMÁTICO) -->
+    <div id="subscriptionsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subscriptionsModalTitle" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.65); z-index:99999; justify-content:center; align-items:center;" onclick="if(event.target===this) closeSubscriptionsModal()">
+        <div class="chart-card fatura-subs-modal-card">
+            <div class="fatura-subs-modal-head">
+                <div>
+                    <h3 id="subscriptionsModalTitle">Assinaturas</h3>
+                    <p class="fatura-subs-modal-sub">Lembram você no dia da cobrança. A fatura só soma depois que você confirmar.</p>
+                </div>
+                <button type="button" class="reset-btn" aria-label="Fechar assinaturas" onclick="closeSubscriptionsModal()" style="font-size:1.1rem; padding:0.2rem 0.6rem;">✕</button>
+            </div>
+
+            <div id="subsMissingTableNotice" class="fatura-subs-notice" style="display:none;">
+                Tabela <code>public.assinaturas</code> ainda não foi criada no Supabase. Rode a migration <code>20261130171000_assinaturas_v2.sql</code> no SQL Editor do projeto.
+            </div>
+
+            <form id="subscriptionForm" class="fatura-subs-form" onsubmit="saveSubscriptionForm(event)">
+                <input type="hidden" id="sub_edit_id" value="">
+                <div class="fatura-subs-form-grid">
+                    <div class="fatura-subs-field fatura-subs-field-wide">
+                        <label for="sub_descricao">Nome</label>
+                        <input type="text" id="sub_descricao" class="input-field" placeholder="Ex: YouTube Premium" required>
+                    </div>
+                    <div class="fatura-subs-field">
+                        <label for="sub_valor">Valor (R$)</label>
+                        <input type="number" id="sub_valor" class="input-field" step="0.01" min="0.01" placeholder="16,90" required>
+                    </div>
+                    <div class="fatura-subs-field">
+                        <label for="sub_dia">Dia (1-31)</label>
+                        <input type="number" id="sub_dia" class="input-field" min="1" max="31" value="1" required>
+                    </div>
+                    <div class="fatura-subs-field">
+                        <label for="sub_pagamento">Meio</label>
+                        <select id="sub_pagamento" class="input-field" onchange="toggleSubCardField()">
+                            <option value="Cartão de Crédito">Cartão de Crédito</option>
+                            <option value="PIX">PIX</option>
+                        </select>
+                    </div>
+                    <div class="fatura-subs-field" id="sub_cartao_wrap">
+                        <label for="sub_cartao">Cartão</label>
+                        <select id="sub_cartao" class="input-field"></select>
+                    </div>
+                    <div class="fatura-subs-field">
+                        <label for="sub_categoria">Categoria</label>
+                        <select id="sub_categoria" class="input-field"></select>
+                    </div>
+                </div>
+                <div class="fatura-subs-form-actions">
+                    <button type="button" class="btn-secondary" id="btnCancelSubEdit" onclick="resetSubscriptionForm()" style="display:none; width:auto; padding:0.5rem 1rem;">Cancelar edição</button>
+                    <button type="submit" class="btn-primary" id="btnSaveSubscription" style="width:auto; padding:0.55rem 1.25rem;">Salvar assinatura</button>
+                </div>
+            </form>
+
+            <div class="fatura-subs-list-wrap">
+                <div class="fatura-subs-list-head">
+                    <span>Cadastradas</span>
+                    <span id="subscriptionsListSummary" class="fatura-subs-list-sum">0 ativas</span>
+                </div>
+                <div id="subscriptionsModalList" class="fatura-subs-list"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL DO ASSISTENTE DE IMPORTAÇÃO (CATÁLOGOS 2.0) -->
     <div id="assistedImportModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="assistedImportTitle" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.6); z-index:99999; justify-content:center; align-items:center;">
         <div class="chart-card" style="max-width:600px; width:92%; max-height:88vh; overflow-y:auto; margin:auto; position:relative;">
@@ -1955,8 +2031,6 @@
             </form>
         </div>
     </div>
-
-    
 
     <!-- MODAL: AÇÕES DA CONTA (CENTRAL ADMINISTRATIVA - FASE 4.5-C5-C) -->
     <div id="adminUserActionsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adminUserActionsModalTitle" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 99999; justify-content: center; align-items: center;">
@@ -2389,6 +2463,19 @@
             buildFinancialEvents
         } from './src/domain/creditSettlement/settlementEngine.js';
 
+        import {
+            getPendingSubscriptionsForMonth
+        } from './src/domain/subscriptions/subscriptionEngine.js';
+
+        import {
+            fetchSubscriptions,
+            createSubscription,
+            updateSubscription,
+            deleteSubscription,
+            confirmSubscriptionCharge,
+            skipSubscriptionMonth
+        } from './src/services/subscriptionsService.js';
+
         // Ponte de compatibilidade da Base 3.0 (mantém interoperabilidade com código legado e handlers inline)
         window.escapeHtml = escapeHtml;
         window.normalizeCatalogName = normalizeCatalogName;
@@ -2469,6 +2556,14 @@
         window.createSettlementMap = createSettlementMap;
         window.validateSettlementPayload = validateSettlementPayload;
         window.creditSettlementAvailable = true;
+        window.getPendingSubscriptionsForMonth = getPendingSubscriptionsForMonth;
+        window.fetchSubscriptions = fetchSubscriptions;
+        window.createSubscription = createSubscription;
+        window.updateSubscription = updateSubscription;
+        window.deleteSubscription = deleteSubscription;
+        window.confirmSubscriptionCharge = confirmSubscriptionCharge;
+        window.skipSubscriptionMonth = skipSubscriptionMonth;
+        window.subscriptionsAvailable = true;
 
 
         // Fase 4.7-A — Médias Financeiras & Análise Comparativa
@@ -2486,6 +2581,7 @@
         let rawSupabaseData = [];
         let globalData = [];
         let globalCreditSettlements = [];
+        let globalSubscriptions = [];
         let isSavingTransaction = false;
         let currentForecastHorizon = 6;
         let selectedForecastYm = null;
@@ -3029,6 +3125,7 @@
             rawSupabaseData = [];
             allTransacoes = [];
             globalCreditSettlements = [];
+            globalSubscriptions = [];
             allMetas = [];
             allCategorias = [];
             allSubcategorias = [];
@@ -3050,9 +3147,10 @@
             document.getElementById('dashboard').style.display = 'none';
 
             try {
-                const [txsRes, settlementsRes] = await Promise.all([
+                const [txsRes, settlementsRes, subsRes] = await Promise.all([
                     transactionsFetch(),
-                    (window.fetchCreditSettlements && currentUser) ? window.fetchCreditSettlements(currentUser.id) : Promise.resolve({ data: [], error: null })
+                    (window.fetchCreditSettlements && currentUser) ? window.fetchCreditSettlements(currentUser.id) : Promise.resolve({ data: [], error: null }),
+                    (window.fetchSubscriptions && currentUser) ? window.fetchSubscriptions(currentUser.id) : Promise.resolve({ data: [], error: null })
                 ]);
                 if (txsRes.error) throw txsRes.error;
 
@@ -3063,6 +3161,13 @@
                     window.creditSettlementAvailable = true;
                 }
                 globalCreditSettlements = settlementsRes?.data || [];
+
+                if (subsRes?.error?.isTableMissing) {
+                    window.subscriptionsAvailable = false;
+                } else {
+                    window.subscriptionsAvailable = true;
+                }
+                globalSubscriptions = subsRes?.data || [];
                 filterDataByActiveProfile();
 
                 document.getElementById('loading').style.display = 'none';
@@ -4888,6 +4993,11 @@
                 const metasModal = document.getElementById('metasConflictModal');
                 if (metasModal && metasModal.style.display !== 'none') {
                     closeMetasConflictModal();
+                    return;
+                }
+                const subsModal = document.getElementById('subscriptionsModal');
+                if (subsModal && subsModal.style.display !== 'none') {
+                    closeSubscriptionsModal();
                     return;
                 }
             }
@@ -7014,7 +7124,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             let faturaProxima = 0;
             if (ym && ym !== 'all' && typeof calculateInvoiceSummary === 'function') {
                 try {
-                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements);
+                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements, null, globalSubscriptions);
                     if (invoiceInfo && typeof invoiceInfo.totalFaturaSeguinte === 'number') {
                         faturaProxima = invoiceInfo.totalFaturaSeguinte;
                     }
@@ -7761,6 +7871,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 totalFaturaBruta,
                 totalLiquidadoNaCompetencia,
                 totalFaturaSeguinte,
+                totalAssinaturasProximaFatura = 0,
                 totalRestanteFuturo,
                 itemsNoMes,
                 cartoesMap
@@ -7768,7 +7879,8 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 selectedYm,
                 globalData,
                 globalCreditSettlements,
-                { cartao: cartaoFilter, type: typeFilter, category: catFilter, search: searchTerm }
+                { cartao: cartaoFilter, type: typeFilter, category: catFilter, search: searchTerm },
+                globalSubscriptions
             );
 
             // 1. TÍTULOS E VALORES DOS KPIS
@@ -7812,9 +7924,31 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             const totalAvista = itemsNoMes.filter(i => !i.isParcelado).reduce((a, b) => a + b.value, 0);
             const totalParcelado = itemsNoMes.filter(i => i.isParcelado).reduce((a, b) => a + b.value, 0);
 
+            const subsPendingSummary = renderFaturaSubscriptionsUI({
+                selectedYm,
+                targetYear,
+                targetMonth,
+                cartaoFilter,
+                typeFilter,
+                catFilter,
+                searchTerm,
+                itemsNoMes,
+                totalAssinaturasProximaFatura
+            });
+
             const faturaBreakdownEl = document.getElementById('faturaAtualBreakdown');
             if (faturaBreakdownEl) {
-                faturaBreakdownEl.innerText = `${itemsNoMes.length} compra${itemsNoMes.length === 1 ? '' : 's'} • ${fmt(totalAvista)} à vista • ${fmt(totalParcelado)} parcelado`;
+                const pendingCardNote = subsPendingSummary.pendingCardTotal > 0
+                    ? ` • + ${fmt(subsPendingSummary.pendingCardTotal)} a cair`
+                    : '';
+                faturaBreakdownEl.innerText = `${itemsNoMes.length} compra${itemsNoMes.length === 1 ? '' : 's'} • ${fmt(totalAvista)} à vista • ${fmt(totalParcelado)} parcelado${pendingCardNote}`;
+            }
+
+            const nextMonthSubEl = document.getElementById('faturaNextMonthSub');
+            if (nextMonthSubEl) {
+                nextMonthSubEl.innerText = totalAssinaturasProximaFatura > 0
+                    ? `Parcelas + ${fmt(totalAssinaturasProximaFatura)} assinaturas`
+                    : 'Parcelas já contratadas';
             }
 
             const nextTrendPill = document.getElementById('faturaNextTrendPill');
@@ -8193,6 +8327,379 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     });
                 }
             }
+        }
+
+        /* ==========================================================
+           ASSINATURAS 2.0 (SEMI-AUTOMÁTICO)
+           ========================================================== */
+        function getMonthItemsForSubscriptionCheck({ selectedYm, targetYear, targetMonth, cartaoFilter, typeFilter, catFilter, searchTerm, itemsNoMes }) {
+            const isFiltered = cartaoFilter !== 'all' || typeFilter !== 'all' || catFilter !== 'all' || Boolean(searchTerm);
+            const allCardItems = isFiltered
+                ? calculateInvoiceSummary(selectedYm, globalData, globalCreditSettlements, null, globalSubscriptions).itemsNoMes
+                : (itemsNoMes || []);
+
+            const nonCardItems = (globalData || []).filter(d =>
+                d && d.type === 'DESPESA' && d.pagamento !== 'Cartão de Crédito' && !d.cartao &&
+                d.year === targetYear && d.month === targetMonth
+            );
+
+            return [...allCardItems, ...nonCardItems];
+        }
+
+        function renderFaturaSubscriptionsUI(ctx) {
+            const activeSubs = (globalSubscriptions || []).filter(s => s && s.ativa !== false);
+            const countBadge = document.getElementById('faturaSubsActiveCount');
+            if (countBadge) countBadge.innerText = String(activeSubs.length);
+
+            const bannerEl = document.getElementById('faturaSubscriptionsBanner');
+            if (!bannerEl) return { pendingCardTotal: 0 };
+
+            if (!window.subscriptionsAvailable || !window.getPendingSubscriptionsForMonth) {
+                bannerEl.style.display = 'none';
+                bannerEl.innerHTML = '';
+                return { pendingCardTotal: 0 };
+            }
+
+            const monthItems = getMonthItemsForSubscriptionCheck(ctx);
+            const { pendingItems } = window.getPendingSubscriptionsForMonth(ctx.selectedYm, globalSubscriptions, monthItems);
+
+            const visiblePending = ctx.cartaoFilter !== 'all'
+                ? pendingItems.filter(s =>
+                    (s.pagamento || 'Cartão de Crédito') === 'Cartão de Crédito' &&
+                    normalizeCatalogName(s.cartao) === normalizeCatalogName(ctx.cartaoFilter)
+                )
+                : pendingItems;
+
+            const pendingCardTotal = visiblePending
+                .filter(s => (s.pagamento || 'Cartão de Crédito') === 'Cartão de Crédito')
+                .reduce((acc, s) => acc + (Number(s.valor) || 0), 0);
+
+            if (visiblePending.length === 0) {
+                bannerEl.style.display = 'none';
+                bannerEl.innerHTML = '';
+                return { pendingCardTotal: 0 };
+            }
+
+            const dueCount = visiblePending.filter(s => s.isDue).length;
+            const visibleTotal = visiblePending.reduce((acc, s) => acc + (Number(s.valor) || 0), 0);
+            const headerBadgeText = dueCount > 0
+                ? `${dueCount} para confirmar`
+                : `${visiblePending.length} a vencer`;
+
+            const rowsHtml = visiblePending.map(sub => {
+                const isPix = sub.pagamento && sub.pagamento !== 'Cartão de Crédito';
+                const payLabel = isPix ? sub.pagamento : (sub.cartao || 'Cartão');
+                const dayBadge = sub.isDue
+                    ? `<span class="fatura-subs-day-badge is-due">Dia ${sub.dia_cobranca} • Venceu</span>`
+                    : `<span class="fatura-subs-day-badge">Dia ${sub.dia_cobranca} • A vencer</span>`;
+
+                return `
+                    <div class="fatura-subs-item ${sub.isDue ? 'is-due' : ''}" data-sub-id="${escapeHtml(sub.id)}">
+                        <div class="fatura-subs-item-left">
+                            ${dayBadge}
+                            <div class="fatura-subs-item-info">
+                                <span class="fatura-subs-item-name">${escapeHtml(sub.descricao)}</span>
+                                <span class="fatura-subs-item-meta">${escapeHtml(payLabel)} • ${escapeHtml(sub.categoria || 'Assinaturas')}</span>
+                            </div>
+                        </div>
+                        <div class="fatura-subs-item-right">
+                            <span class="fatura-subs-item-val money">${fmt(sub.valor)}</span>
+                            <button type="button" class="fatura-subs-confirm-btn ${sub.isDue ? 'is-due' : ''}" onclick="confirmSubscriptionInMonth('${escapeHtml(sub.id)}', '${escapeHtml(ctx.selectedYm)}')" title="Lançar cobrança real na fatura">✓ Já caiu</button>
+                            <button type="button" class="fatura-subs-skip-btn" onclick="skipSubscriptionInMonth('${escapeHtml(sub.id)}', '${escapeHtml(ctx.selectedYm)}')" title="Pular este mês sem lançar">Pular</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            bannerEl.innerHTML = `
+                <div class="fatura-subs-banner-head">
+                    <div class="fatura-subs-banner-title-wrap">
+                        <span class="fatura-subs-banner-title">Assinaturas pendentes</span>
+                        <span class="fatura-subs-pending-pill ${dueCount > 0 ? 'has-due' : ''}">${headerBadgeText}</span>
+                        <span class="fatura-subs-total-hint money">${fmt(visibleTotal)}</span>
+                        <span class="fatura-subs-note">A fatura acima só soma após confirmar</span>
+                    </div>
+                    <button type="button" class="fatura-subs-manage-link" onclick="openSubscriptionsModal()">Gerenciar</button>
+                </div>
+                <div class="fatura-subs-items-list">
+                    ${rowsHtml}
+                </div>
+            `;
+            bannerEl.style.display = 'block';
+
+            return { pendingCardTotal };
+        }
+
+        async function refreshAfterSubscriptionMutation({ refetchTransactions = false } = {}) {
+            if (!currentUser) return;
+            if (refetchTransactions) {
+                const txsRes = await transactionsFetch();
+                if (!txsRes.error && txsRes.data) {
+                    rawSupabaseData = txsRes.data;
+                    filterDataByActiveProfile();
+                }
+            }
+            const subsRes = await window.fetchSubscriptions(currentUser.id);
+            window.subscriptionsAvailable = !(subsRes?.error?.isTableMissing);
+            if (!subsRes?.error) {
+                globalSubscriptions = subsRes?.data || [];
+            }
+            const activeYm = document.getElementById('monthSelector')?.value || 'all';
+            updateDashboard(activeYm);
+            if (typeof renderParcelasTab === 'function') renderParcelasTab();
+            if (typeof renderForecastTab === 'function') renderForecastTab();
+            const subsModal = document.getElementById('subscriptionsModal');
+            if (subsModal && subsModal.style.display !== 'none') {
+                renderSubscriptionsModalList();
+            }
+        }
+
+        function populateSubscriptionFormSelects(selectedCard = '', selectedCat = 'Assinaturas') {
+            const cardSelect = document.getElementById('sub_cartao');
+            if (cardSelect) {
+                const cardNames = [...new Set([
+                    ...globalCartoes.map(c => c.nome),
+                    ...globalData.filter(d => d.type === 'DESPESA' && d.cartao).map(d => d.cartao),
+                    selectedCard
+                ])].filter(Boolean).sort();
+
+                if (cardNames.length === 0) cardNames.push('Cartão');
+                cardSelect.innerHTML = '';
+                cardNames.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    cardSelect.appendChild(opt);
+                });
+                if (selectedCard && cardNames.includes(selectedCard)) {
+                    cardSelect.value = selectedCard;
+                }
+            }
+
+            const catSelect = document.getElementById('sub_categoria');
+            if (catSelect) {
+                const catNames = [...new Set([
+                    'Assinaturas',
+                    ...globalCategorias.filter(c => !c.tipo || c.tipo.toUpperCase() === 'DESPESA').map(c => c.nome),
+                    ...globalData.filter(d => d.type === 'DESPESA').map(d => d.category),
+                    selectedCat
+                ])].filter(Boolean).sort();
+
+                catSelect.innerHTML = '';
+                catNames.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    catSelect.appendChild(opt);
+                });
+                if (selectedCat && catNames.includes(selectedCat)) {
+                    catSelect.value = selectedCat;
+                }
+            }
+        }
+
+        function toggleSubCardField() {
+            const pagEl = document.getElementById('sub_pagamento');
+            const cardWrap = document.getElementById('sub_cartao_wrap');
+            if (!pagEl || !cardWrap) return;
+            cardWrap.style.display = pagEl.value === 'Cartão de Crédito' ? 'flex' : 'none';
+        }
+
+        function resetSubscriptionForm() {
+            const form = document.getElementById('subscriptionForm');
+            if (form) form.reset();
+            const editEl = document.getElementById('sub_edit_id');
+            if (editEl) editEl.value = '';
+            const diaEl = document.getElementById('sub_dia');
+            if (diaEl) diaEl.value = '1';
+            const pagEl = document.getElementById('sub_pagamento');
+            if (pagEl) pagEl.value = 'Cartão de Crédito';
+            const btnSave = document.getElementById('btnSaveSubscription');
+            if (btnSave) btnSave.textContent = 'Salvar assinatura';
+            const btnCancel = document.getElementById('btnCancelSubEdit');
+            if (btnCancel) btnCancel.style.display = 'none';
+            populateSubscriptionFormSelects('', 'Assinaturas');
+            toggleSubCardField();
+        }
+
+        function openSubscriptionsModal() {
+            const modal = document.getElementById('subscriptionsModal');
+            if (!modal) return;
+            resetSubscriptionForm();
+            const notice = document.getElementById('subsMissingTableNotice');
+            const saveBtn = document.getElementById('btnSaveSubscription');
+            if (notice) notice.style.display = window.subscriptionsAvailable ? 'none' : 'block';
+            if (saveBtn) saveBtn.disabled = !window.subscriptionsAvailable;
+            renderSubscriptionsModalList();
+            modal.style.display = 'flex';
+        }
+
+        function closeSubscriptionsModal() {
+            const modal = document.getElementById('subscriptionsModal');
+            if (modal) modal.style.display = 'none';
+            resetSubscriptionForm();
+        }
+
+        function editSubscriptionItem(id) {
+            const sub = (globalSubscriptions || []).find(s => s.id === id);
+            if (!sub) return;
+            document.getElementById('sub_edit_id').value = sub.id;
+            document.getElementById('sub_descricao').value = sub.descricao || '';
+            document.getElementById('sub_valor').value = Number(sub.valor || 0).toFixed(2);
+            document.getElementById('sub_dia').value = String(sub.dia_cobranca || 1);
+            document.getElementById('sub_pagamento').value = sub.pagamento || 'Cartão de Crédito';
+            populateSubscriptionFormSelects(sub.cartao || '', sub.categoria || 'Assinaturas');
+            toggleSubCardField();
+            const btnSave = document.getElementById('btnSaveSubscription');
+            if (btnSave) btnSave.textContent = 'Atualizar assinatura';
+            const btnCancel = document.getElementById('btnCancelSubEdit');
+            if (btnCancel) btnCancel.style.display = 'inline-flex';
+            document.getElementById('sub_descricao')?.focus();
+        }
+
+        async function saveSubscriptionForm(e) {
+            e.preventDefault();
+            if (!currentUser || !window.subscriptionsAvailable) return;
+
+            const editId = document.getElementById('sub_edit_id')?.value.trim() || '';
+            const descricao = (document.getElementById('sub_descricao')?.value || '').trim();
+            const valor = parseFloat(document.getElementById('sub_valor')?.value || '0');
+            const dia_cobranca = Math.max(1, Math.min(31, parseInt(document.getElementById('sub_dia')?.value || '1', 10) || 1));
+            const pagamento = document.getElementById('sub_pagamento')?.value || 'Cartão de Crédito';
+            const cartao = pagamento === 'Cartão de Crédito' ? (document.getElementById('sub_cartao')?.value || '').trim() : '';
+            const categoria = (document.getElementById('sub_categoria')?.value || 'Assinaturas').trim();
+
+            if (!descricao || !(valor > 0)) {
+                showToast('Informe o nome e um valor maior que zero.', 'warning');
+                return;
+            }
+
+            const btnSave = document.getElementById('btnSaveSubscription');
+            if (btnSave) btnSave.disabled = true;
+
+            try {
+                const payload = { descricao, valor, dia_cobranca, pagamento, cartao, categoria };
+                const res = editId
+                    ? await window.updateSubscription(editId, currentUser.id, payload)
+                    : await window.createSubscription({ user_id: currentUser.id, ...payload, ativa: true });
+
+                if (res.error) {
+                    showToast('Erro ao salvar assinatura: ' + res.error.message, 'error');
+                    return;
+                }
+
+                showToast(editId ? 'Assinatura atualizada!' : 'Assinatura cadastrada!', 'success');
+                resetSubscriptionForm();
+                await refreshAfterSubscriptionMutation();
+            } finally {
+                if (btnSave) btnSave.disabled = !window.subscriptionsAvailable;
+            }
+        }
+
+        async function toggleSubscriptionActive(id) {
+            if (!currentUser) return;
+            const sub = (globalSubscriptions || []).find(s => s.id === id);
+            if (!sub) return;
+            const nextAtiva = sub.ativa === false;
+            const res = await window.updateSubscription(id, currentUser.id, { ativa: nextAtiva });
+            if (res.error) {
+                showToast('Erro ao atualizar assinatura: ' + res.error.message, 'error');
+                return;
+            }
+            showToast(nextAtiva ? 'Assinatura reativada.' : 'Assinatura pausada.', 'success');
+            await refreshAfterSubscriptionMutation();
+        }
+
+        async function removeSubscriptionItem(id) {
+            if (!currentUser) return;
+            const sub = (globalSubscriptions || []).find(s => s.id === id);
+            if (!sub) return;
+            if (!confirm(`Excluir a assinatura "${sub.descricao}" (${fmt(sub.valor)})? As compras já confirmadas na fatura continuam intactas.`)) {
+                return;
+            }
+            const res = await window.deleteSubscription(id, currentUser.id);
+            if (res.error) {
+                showToast('Erro ao excluir assinatura: ' + res.error.message, 'error');
+                return;
+            }
+            showToast('Assinatura removida.', 'success');
+            await refreshAfterSubscriptionMutation();
+        }
+
+        async function confirmSubscriptionInMonth(id, targetYm) {
+            if (!currentUser) return;
+            const sub = (globalSubscriptions || []).find(s => s.id === id);
+            if (!sub) return;
+            const res = await window.confirmSubscriptionCharge(sub, targetYm, currentUser.id);
+            if (res.error) {
+                showToast('Erro ao confirmar cobrança: ' + res.error.message, 'error');
+                return;
+            }
+            showToast(`${sub.descricao} confirmada na fatura!`, 'success');
+            await refreshAfterSubscriptionMutation({ refetchTransactions: true });
+        }
+
+        async function skipSubscriptionInMonth(id, targetYm) {
+            if (!currentUser) return;
+            const sub = (globalSubscriptions || []).find(s => s.id === id);
+            if (!sub) return;
+            const res = await window.skipSubscriptionMonth(id, currentUser.id, targetYm);
+            if (res.error) {
+                showToast('Erro ao pular mês: ' + res.error.message, 'error');
+                return;
+            }
+            showToast(`${sub.descricao} pulada neste mês.`, 'info');
+            await refreshAfterSubscriptionMutation();
+        }
+
+        function renderSubscriptionsModalList() {
+            const listEl = document.getElementById('subscriptionsModalList');
+            const summaryEl = document.getElementById('subscriptionsListSummary');
+            if (!listEl) return;
+
+            const subs = [...(globalSubscriptions || [])].sort((a, b) => {
+                const aActive = a.ativa !== false ? 0 : 1;
+                const bActive = b.ativa !== false ? 0 : 1;
+                if (aActive !== bActive) return aActive - bActive;
+                return (Number(a.dia_cobranca) || 1) - (Number(b.dia_cobranca) || 1);
+            });
+
+            const activeSubs = subs.filter(s => s.ativa !== false);
+            const monthlySum = activeSubs.reduce((acc, s) => acc + (Number(s.valor) || 0), 0);
+            if (summaryEl) {
+                summaryEl.innerText = `${activeSubs.length} ativa${activeSubs.length === 1 ? '' : 's'} • ${fmt(monthlySum)}/mês`;
+            }
+
+            if (subs.length === 0) {
+                listEl.innerHTML = `<div class="fatura-subs-empty">Nenhuma assinatura cadastrada ainda. Adicione acima em segundos.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = subs.map(sub => {
+                const isPaused = sub.ativa === false;
+                const payLabel = sub.pagamento && sub.pagamento !== 'Cartão de Crédito'
+                    ? sub.pagamento
+                    : (sub.cartao || 'Cartão');
+                return `
+                    <div class="fatura-subs-modal-row ${isPaused ? 'is-paused' : ''}">
+                        <div class="fatura-subs-modal-row-info">
+                            <div class="fatura-subs-modal-row-title">
+                                <span>${escapeHtml(sub.descricao)}</span>
+                                ${isPaused ? '<span class="fatura-subs-paused-badge">Pausada</span>' : ''}
+                            </div>
+                            <div class="fatura-subs-modal-row-meta">
+                                Dia ${Number(sub.dia_cobranca) || 1} • ${escapeHtml(payLabel)} • ${escapeHtml(sub.categoria || 'Assinaturas')}
+                            </div>
+                        </div>
+                        <div class="fatura-subs-modal-row-actions">
+                            <span class="fatura-subs-modal-row-val money">${fmt(sub.valor)}</span>
+                            <button type="button" class="fatura-subs-row-btn" onclick="editSubscriptionItem('${escapeHtml(sub.id)}')" title="Editar">Editar</button>
+                            <button type="button" class="fatura-subs-row-btn" onclick="toggleSubscriptionActive('${escapeHtml(sub.id)}')" title="${isPaused ? 'Reativar' : 'Pausar'}">${isPaused ? 'Reativar' : 'Pausar'}</button>
+                            <button type="button" class="fatura-subs-row-btn danger" onclick="removeSubscriptionItem('${escapeHtml(sub.id)}')" title="Excluir">Excluir</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderManageLists() {
@@ -8786,7 +9293,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
         }
 
         function getFinancialForecast(startYm, horizonMonths = 6) {
-            return calculateFinancialForecast(startYm, horizonMonths, globalData, globalCreditSettlements);
+            return calculateFinancialForecast(startYm, horizonMonths, globalData, globalCreditSettlements, globalSubscriptions);
         }
 
         function setForecastHorizon(months) {

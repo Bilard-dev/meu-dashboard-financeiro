@@ -1,5 +1,6 @@
 import { createSettlementMap, isInstallmentSettled } from '../creditSettlement/settlementEngine.js';
 import { normalizeCatalogName } from '../../core/textUtils.js';
+import { getProjectedSubscriptionsForMonth } from '../subscriptions/subscriptionEngine.js';
 
 /**
  * Agrupa compras de cartão de crédito identificando sementes de parcelamentos
@@ -173,9 +174,10 @@ function matchesItemFilters(item, cartaoFilter, typeFilter, catFilter, searchFil
  * @param {Array<object>} transactions - Lista de transações brutas
  * @param {Array<object>|Map} [settlements=[]] - Lista ou mapa de liquidações antecipadas
  * @param {object|null} [filters=null] - Filtros opcionais { cartao, type, category, search }
+ * @param {Array<object>} [subscriptions=[]] - Lista de assinaturas ativas para compor a previsão da próxima fatura
  * @returns {object} Resumo financeiro puro da fatura
  */
-export function calculateInvoiceSummary(selectedYm, transactions, settlements = [], filters = null) {
+export function calculateInvoiceSummary(selectedYm, transactions, settlements = [], filters = null, subscriptions = []) {
     const emptySummary = {
         targetYear: 0,
         targetMonth: 0,
@@ -185,6 +187,7 @@ export function calculateInvoiceSummary(selectedYm, transactions, settlements = 
         totalFaturaBruta: 0,
         totalLiquidadoNaCompetencia: 0,
         totalFaturaSeguinte: 0,
+        totalAssinaturasProximaFatura: 0,
         totalRestanteFuturo: 0,
         itemsNoMes: [],
         cartoesMap: {}
@@ -218,6 +221,7 @@ export function calculateInvoiceSummary(selectedYm, transactions, settlements = 
     let totalFaturaSeguinte = 0;
     let totalRestanteFuturo = 0;
     const itemsNoMes = [];
+    const itemsNoProximoMes = [];
 
     baseItemsToProject.forEach(item => {
         if (!matchesItemFilters(item, cartaoFilter, typeFilter, catFilter, searchFilter)) {
@@ -280,6 +284,7 @@ export function calculateInvoiceSummary(selectedYm, transactions, settlements = 
         }
 
         if (pertenceNoMesNext) {
+            itemsNoProximoMes.push(item);
             const settlementNext = isInstallmentSettled(settleMap, item, parcelaNoMesNext);
             if (!settlementNext) {
                 totalFaturaSeguinte += item.value;
@@ -300,6 +305,27 @@ export function calculateInvoiceSummary(selectedYm, transactions, settlements = 
         }
     });
 
+    // Assinaturas ativas de cartão para compor a Próxima Fatura (sem inflar a fatura realizada atual)
+    let totalAssinaturasProximaFatura = 0;
+    if (Array.isArray(subscriptions) && subscriptions.length > 0 && typeFilter !== 'parcelado') {
+        const nextYm = `${nextYear}-${nextMonth}`;
+        const cardSubs = subscriptions.filter(sub => {
+            if (!sub || (sub.pagamento || 'Cartão de Crédito') !== 'Cartão de Crédito') return false;
+            if (cartaoFilter !== 'all' && (sub.cartao || 'Cartão') !== cartaoFilter) return false;
+            if (catFilter !== 'all' && normalizeCatalogName(sub.categoria || 'Outros') !== normalizeCatalogName(catFilter)) return false;
+            if (searchFilter) {
+                const mDesc = (sub.descricao || '').toLowerCase().includes(searchFilter);
+                const mCartao = (sub.cartao || '').toLowerCase().includes(searchFilter);
+                const mCat = (sub.categoria || '').toLowerCase().includes(searchFilter);
+                if (!mDesc && !mCartao && !mCat) return false;
+            }
+            return true;
+        });
+        const projectedNextSubs = getProjectedSubscriptionsForMonth(nextYm, cardSubs, itemsNoProximoMes);
+        totalAssinaturasProximaFatura = Math.round(projectedNextSubs.reduce((acc, s) => acc + s.valor, 0) * 100) / 100;
+        totalFaturaSeguinte += totalAssinaturasProximaFatura;
+    }
+
     const cartoesMap = {};
     itemsNoMes.forEach(item => {
         if (!item.isLiquidado) {
@@ -317,6 +343,7 @@ export function calculateInvoiceSummary(selectedYm, transactions, settlements = 
         totalFaturaBruta,
         totalLiquidadoNaCompetencia,
         totalFaturaSeguinte,
+        totalAssinaturasProximaFatura,
         totalRestanteFuturo,
         itemsNoMes,
         cartoesMap

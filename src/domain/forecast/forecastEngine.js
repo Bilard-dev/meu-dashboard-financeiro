@@ -6,19 +6,21 @@
 import { getExpensesByCompetence } from '../competence/competenceEngine.js';
 import { createSettlementMap, isInstallmentSettled } from '../creditSettlement/settlementEngine.js';
 import { MONTH_NAMES_BR } from '../../core/dateUtils.js';
+import { getProjectedSubscriptionsForMonth, buildSubscriptionTxDate } from '../subscriptions/subscriptionEngine.js';
 
 /**
  * Calcula a previsão financeira e comprometimento orçamentário para um horizonte de meses.
- * Agrega despesas alocadas por competência (cartão, parcelas, outros),
+ * Agrega despesas alocadas por competência (cartão, parcelas, outros, assinaturas ativas),
  * breakdown por cartão e categoria, e receitas/aportes confirmados.
  *
  * @param {string} startYm - Mês inicial no formato 'YYYY-M' (base 0) ou 'all'/null para o mês atual
  * @param {number} horizonMonths - Quantidade de meses a projetar (padrão: 6)
  * @param {Array<object>} transactions - Lista de transações brutas
  * @param {Array<object>|Map<string, object>} [settlements=[]] - Lista ou mapa de liquidações antecipadas
+ * @param {Array<object>} [subscriptions=[]] - Lista de assinaturas ativas para projeção em memória
  * @returns {Array<object>} Lista estruturada de dados de projeção por mês
  */
-export function calculateFinancialForecast(startYm, horizonMonths = 6, transactions = [], settlements = []) {
+export function calculateFinancialForecast(startYm, horizonMonths = 6, transactions = [], settlements = [], subscriptions = []) {
     const txs = Array.isArray(transactions) ? transactions : [];
     const horizon = typeof horizonMonths === 'number' && horizonMonths > 0 ? horizonMonths : 6;
     const settleMap = settlements instanceof Map ? settlements : createSettlementMap(settlements);
@@ -68,6 +70,33 @@ export function calculateFinancialForecast(startYm, horizonMonths = 6, transacti
                 isLiquidadoParcial: Boolean(settlement && obrigacaoRestante > 0 && valorLiquidado > 0),
                 liquidacao: settlement || null
             };
+        });
+
+        // Projeta assinaturas ativas ainda não lançadas nem já presentes neste mês
+        const projectedSubs = getProjectedSubscriptionsForMonth(ymKey, subscriptions, items);
+        projectedSubs.forEach(sub => {
+            const txDateStr = buildSubscriptionTxDate(ymKey, sub.dia_cobranca);
+            items.push({
+                id: `sub-${sub.id}`,
+                desc: sub.descricao,
+                category: sub.categoria || 'Assinaturas',
+                subCat: sub.subcategoria || '',
+                pagamento: sub.pagamento || 'Cartão de Crédito',
+                cartao: (sub.pagamento || 'Cartão de Crédito') === 'Cartão de Crédito' ? (sub.cartao || 'Cartão') : '',
+                value: sub.valor,
+                valorOriginal: sub.valor,
+                valorLiquidado: 0,
+                obrigacaoRestante: sub.valor,
+                isLiquidado: false,
+                isLiquidadoParcial: false,
+                liquidacao: null,
+                isParcelado: false,
+                isAssinaturaPrevista: true,
+                parcela: '',
+                parcelaExibida: 'Assinatura',
+                rawDate: txDateStr,
+                date: new Date(txDateStr + 'T12:00:00')
+            });
         });
 
         // Itens que continuam gerando comprometimento orçamentário (obrigação restante não zerada e não quitados)

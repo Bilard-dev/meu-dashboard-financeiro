@@ -605,96 +605,94 @@
 
             <!-- ABA 2: GESTÃO COMPLETA DE FATURAS & PARCELAS -->
             <div id="tab-parcelas" class="tab-content">
-                <!-- HERO HEADER DA ABA DE FATURAS -->
+                <!-- BARRA COMPACTA DE FATURA, MÊS E FILTROS -->
                 <div class="fatura-hero-card">
                     <div class="fatura-hero-main">
-                        <div class="fatura-hero-title-group">
-                            <div class="fatura-hero-icon">💳</div>
-                            <div>
-                                <h2 class="fatura-hero-title">Faturas & Cartões de Crédito</h2>
-                                <p class="fatura-hero-subtitle">Controle de faturas, compras parceladas, assinaturas fixas e cronograma de quitação.</p>
+                        <div class="fatura-hero-left">
+                            <h2 class="fatura-hero-title">Faturas</h2>
+
+                            <!-- SELETOR DINÂMICO DE FATURA COM NAVEGAÇÃO RÁPIDA -->
+                            <div class="fatura-month-stepper">
+                                <button type="button" class="fatura-step-btn" id="faturaPrevBtn" onclick="changeFaturaMonthOffset(-1)" aria-label="Fatura anterior">‹</button>
+                                <div class="fatura-select-wrap">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8d9bbd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                        <line x1="16" y1="2" x2="16" y2="6"/>
+                                        <line x1="8" y1="2" x2="8" y2="6"/>
+                                        <line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                    <select id="faturaMonthSelector" class="fatura-month-select" onchange="renderParcelasTab()"></select>
+                                </div>
+                                <button type="button" class="fatura-step-btn" id="faturaNextBtn" onclick="changeFaturaMonthOffset(1)" aria-label="Próxima fatura">›</button>
                             </div>
                         </div>
 
-                        <!-- SELETOR DINÂMICO DE FATURA COM NAVEGAÇÃO RÁPIDA -->
-                        <div class="fatura-month-stepper">
-                            <button type="button" class="fatura-step-btn" id="faturaPrevBtn" onclick="changeFaturaMonthOffset(-1)" aria-label="Fatura anterior">‹</button>
-                            <div class="fatura-select-wrap">
-                                <span class="fatura-select-calendar-icon">📅</span>
-                                <select id="faturaMonthSelector" class="fatura-month-select" onchange="renderParcelasTab()"></select>
-                            </div>
-                            <button type="button" class="fatura-step-btn" id="faturaNextBtn" onclick="changeFaturaMonthOffset(1)" aria-label="Próxima fatura">›</button>
-                        </div>
-                    </div>
-
-                    <!-- BARRA DE CHIPS & FILTROS MODERNOS -->
-                    <div class="fatura-filter-toolbar">
-                        <!-- CHIPS RÁPIDOS DE TIPO DE COMPRA -->
-                        <div class="fatura-chips-group" id="parcelasTypeChipsGroup">
+                        <!-- CHIPS OCULTOS PARA COMPATIBILIDADE DE ESTADO -->
+                        <div class="fatura-chips-group" id="parcelasTypeChipsGroup" style="display:none;">
                             <button type="button" class="fatura-chip active" data-type="all" onclick="setParcelasTypeFilter('all')">Todas as Compras</button>
-                            <button type="button" class="fatura-chip" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">💳 Parceladas</button>
-                            <button type="button" class="fatura-chip" data-type="recorrente" onclick="setParcelasTypeFilter('recorrente')">🔁 Assinaturas Fixas</button>
-                            <button type="button" class="fatura-chip" data-type="avista" onclick="setParcelasTypeFilter('avista')">⚡ À Vista</button>
+                            <button type="button" class="fatura-chip" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">Parceladas</button>
+                            <button type="button" class="fatura-chip" data-type="recorrente" onclick="setParcelasTypeFilter('recorrente')">Assinaturas Fixas</button>
+                            <button type="button" class="fatura-chip" data-type="avista" onclick="setParcelasTypeFilter('avista')">À Vista</button>
                         </div>
 
-                        <!-- FILTROS SECUNDÁRIOS: TIPO, CARTÃO, CATEGORIA E BUSCA -->
+                        <!-- FILTROS SECUNDÁRIOS: TIPO, CARTÃO, CATEGORIA -->
                         <div class="fatura-secondary-filters">
                             <div class="fatura-filter-select-box">
-                                <span class="fatura-filter-label">Tipo:</span>
+                                <span class="fatura-filter-label">Tipo</span>
                                 <select id="parcelasTypeFilter" class="fatura-dropdown" onchange="updateParcelasTypeChips(); renderParcelasTab();">
-                                    <option value="all">Todas as Compras</option>
-                                    <option value="parcelado">Parceladas (Ex: 1/3, 2/10)</option>
-                                    <option value="recorrente">Recorrentes / Assinaturas</option>
-                                    <option value="avista">À Vista no Cartão</option>
+                                    <option value="all">Todas</option>
+                                    <option value="parcelado">Parceladas</option>
+                                    <option value="recorrente">Assinaturas</option>
+                                    <option value="avista">À vista</option>
                                 </select>
                             </div>
 
                             <div class="fatura-filter-select-box">
-                                <span class="fatura-filter-label">Cartão:</span>
+                                <span class="fatura-filter-label">Cartão</span>
                                 <select id="parcelasCartaoFilter" class="fatura-dropdown" onchange="renderParcelasTab()">
-                                    <option value="all">Todos os Cartões</option>
+                                    <option value="all">Todos</option>
                                 </select>
                             </div>
 
                             <div class="fatura-filter-select-box">
-                                <span class="fatura-filter-label">Categoria:</span>
+                                <span class="fatura-filter-label">Categoria</span>
                                 <select id="parcelasCategoryFilter" class="fatura-dropdown" onchange="renderParcelasTab()">
-                                    <option value="all">Todas as Categorias</option>
+                                    <option value="all">Todas</option>
                                 </select>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 4 CARDS EXECUTIVOS DE KPI -->
+                <!-- 4 CARDS COMPACTOS DE KPI -->
                 <div class="fatura-kpis-grid">
-                    <!-- CARD 1: FATURA DO MÊS (HERO) -->
+                    <!-- CARD 1: FATURA DO MÊS -->
                     <div class="fatura-kpi-card hero-fatura">
                         <div class="fatura-kpi-top">
                             <span class="fatura-kpi-label" id="kpi-title-fatura-selecionada">Fatura Realizada</span>
-                            <span class="fatura-status-badge" id="faturaStatusBadge">Fatura Aberta</span>
+                            <span class="fatura-status-badge" id="faturaStatusBadge">Aberta</span>
                         </div>
                         <div class="fatura-kpi-value money" id="kpi-fatura-atual">R$ 0,00</div>
-                        <div class="fatura-kpi-sub" id="faturaAtualBreakdown">0 compras no cartão</div>
+                        <div class="fatura-kpi-sub" id="faturaAtualBreakdown">0 compras</div>
                     </div>
 
                     <!-- CARD 2: FATURA PROJETADA COM PREVISTAS -->
                     <div class="fatura-kpi-card projected-fatura">
                         <div class="fatura-kpi-top">
-                            <span class="fatura-kpi-label" id="kpi-title-fatura-projetada">Fatura Projetada (com Previstas)</span>
+                            <span class="fatura-kpi-label" id="kpi-title-fatura-projetada">Projetada</span>
                             <span class="fatura-mini-pill">Previsão</span>
                         </div>
                         <div class="fatura-kpi-value money" id="kpi-fatura-projetada">R$ 0,00</div>
                         <div class="fatura-kpi-sub" id="kpi-fatura-projetada-detalhe">
-                            <small>Inclui assinaturas não confirmadas</small>
+                            <small>Previstas: R$ 0,00</small>
                         </div>
                     </div>
 
                     <!-- CARD 3: PRÓXIMA FATURA -->
                     <div class="fatura-kpi-card next-fatura">
                         <div class="fatura-kpi-top">
-                            <span class="fatura-kpi-label" id="kpi-title-fatura-proxima">Fatura Mês Seguinte</span>
-                            <span class="fatura-trend-pill" id="faturaNextTrendPill">Próximo Mês</span>
+                            <span class="fatura-kpi-label" id="kpi-title-fatura-proxima">Próxima Fatura</span>
+                            <span class="fatura-trend-pill" id="faturaNextTrendPill">Próximo mês</span>
                         </div>
                         <div class="fatura-kpi-value money" id="kpi-fatura-proxima">R$ 0,00</div>
                         <div class="fatura-kpi-sub" id="faturaNextMonthSub">Parcelas já contratadas</div>
@@ -703,21 +701,20 @@
                     <!-- CARD 4: TOTAL PENDENTE FUTURO -->
                     <div class="fatura-kpi-card future-fatura">
                         <div class="fatura-kpi-top">
-                            <span class="fatura-kpi-label">🔮 Total Pendente Futuro</span>
-                            <span class="fatura-mini-pill debt">Saldo Devedor</span>
+                            <span class="fatura-kpi-label">Pendente Futuro</span>
+                            <span class="fatura-mini-pill debt">Saldo</span>
                         </div>
                         <div class="fatura-kpi-value money" id="kpi-parcela-total-restante">R$ 0,00</div>
-                        <div class="fatura-kpi-sub" id="faturaTotalPendenteSub">Compromissos futuros em parcelas</div>
+                        <div class="fatura-kpi-sub" id="faturaTotalPendenteSub">Compromissos futuros</div>
                     </div>
                 </div>
 
-                <!-- SEÇÃO 1: GASTOS POR CARTÃO (CARDS VISUAIS DE CARTÃO DE CRÉDITO) -->
-                <div class="fatura-section-card">
+                <!-- SEÇÃO 1: GASTOS POR CARTÃO (COMPACTO) -->
+                <div class="fatura-section-card fatura-cartoes-section">
                     <div class="fatura-section-header">
                         <div class="fatura-section-title-wrap">
-                            <span class="fatura-section-icon">💳</span>
-                            <h3 class="chart-title" style="margin:0;">Gastos Por Cartão</h3>
-                            <span class="fatura-section-hint">Toque em um cartão para filtrar suas compras</span>
+                            <h3 class="chart-title" style="margin:0;">Gastos por cartão</h3>
+                            <span class="fatura-section-hint">Clique para filtrar</span>
                         </div>
                         <div id="cartoesFilterIndicator" style="display:none;" class="fatura-filter-active-pill">
                             <span id="cartoesFilterActiveText">Filtrando por Cartão</span>
@@ -797,8 +794,8 @@
                                     <th class="col-desc">DESCRIÇÃO</th>
                                     <th class="col-cartao">CARTÃO</th>
                                     <th class="col-parcela">PARCELA</th>
-                                    <th class="col-val" style="text-align: right;">VALOR MENSAL</th>
-                                    <th class="col-restante" style="text-align: right;">RESTANTE</th>
+                                    <th class="col-val" style="text-align: center;">VALOR MENSAL</th>
+                                    <th class="col-restante" style="text-align: center;">RESTANTE</th>
                                     <th class="col-actions" style="text-align: center;">AÇÕES</th>
                                 </tr>
                             </thead>
@@ -7846,7 +7843,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
             const kpiProjDetalheEl = document.getElementById('kpi-fatura-projetada-detalhe');
             if (kpiProjDetalheEl) {
-                kpiProjDetalheEl.innerHTML = `<small style="color:var(--muted);">Assinaturas previstas: ${fmt(totalPrevistoAssinaturas)}</small>`;
+                kpiProjDetalheEl.innerHTML = `<small style="color:var(--muted);">Previstas: ${fmt(totalPrevistoAssinaturas)}</small>`;
             }
 
             const kpiFaturaProxEl = document.getElementById('kpi-fatura-proxima');
@@ -7863,13 +7860,13 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             const statusBadgeEl = document.getElementById('faturaStatusBadge');
             if (statusBadgeEl) {
                 if (totalFaturaSelecionada === 0 && totalLiquidadoNaCompetencia > 0) {
-                    statusBadgeEl.innerText = '🟢 Liquidada / Paga';
+                    statusBadgeEl.innerText = 'Paga';
                     statusBadgeEl.className = 'fatura-status-badge settled';
                 } else if (targetYear < currentYear || (targetYear === currentYear && targetMonth < currentMonth)) {
-                    statusBadgeEl.innerText = '🟡 Fatura Fechada';
+                    statusBadgeEl.innerText = 'Fechada';
                     statusBadgeEl.className = 'fatura-status-badge closed';
                 } else {
-                    statusBadgeEl.innerText = '🔵 Fatura Aberta';
+                    statusBadgeEl.innerText = 'Aberta';
                     statusBadgeEl.className = 'fatura-status-badge';
                 }
             }
@@ -7933,31 +7930,28 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     Object.keys(cartoesMap).sort((a,b) => cartoesMap[b] - cartoesMap[a]).forEach(nome => {
                         const val = cartoesMap[nome];
                         const pct = totalFaturaSelecionada > 0 ? ((val / totalFaturaSelecionada) * 100).toFixed(1) : 0;
-                        const theme = getCardTheme(nome);
+                        const dotColor = getCardDotColor(nome);
                         const cardCount = itemsNoMes.filter(i => (i.cartao || '').toLowerCase() === nome.toLowerCase()).length;
                         const isSelected = cartaoFilter === nome;
 
                         const card = document.createElement('div');
                         card.className = `fatura-cc-card ${isSelected ? 'selected' : ''}`;
-                        card.style.background = theme.gradient;
-                        card.style.borderColor = isSelected ? 'var(--blue)' : 'rgba(255, 255, 255, 0.1)';
                         card.onclick = () => filterByCard(nome);
 
                         card.innerHTML = `
                             <div class="fatura-cc-top">
                                 <div class="fatura-cc-name-wrap">
-                                    <span class="fatura-cc-chip-icon">${theme.icon}</span>
+                                    <span class="fatura-card-dot" style="background: ${dotColor};"></span>
                                     <span class="fatura-cc-name">${escapeHtml(nome)}</span>
+                                    <span class="fatura-cc-count">${cardCount}</span>
                                 </div>
-                                <span class="fatura-cc-count">${cardCount} lançamento${cardCount === 1 ? '' : 's'}</span>
+                                <div class="fatura-cc-right">
+                                    <span class="fatura-cc-value money">${fmt(val)}</span>
+                                    <span class="fatura-cc-pct">${pct}%</span>
+                                </div>
                             </div>
-                            <div class="fatura-cc-value money">${fmt(val)}</div>
                             <div class="fatura-cc-progress-bg">
-                                <div class="fatura-cc-progress-fill" style="width: ${Math.min(100, Math.max(0, pct))}%; background: ${theme.accent};"></div>
-                            </div>
-                            <div class="fatura-cc-footer">
-                                <span>Participação</span>
-                                <span class="fatura-cc-pct">${pct}%</span>
+                                <div class="fatura-cc-progress-fill" style="width: ${Math.min(100, Math.max(0, pct))}%; background: ${dotColor};"></div>
                             </div>
                         `;
                         cartoesContainer.appendChild(card);
@@ -8042,23 +8036,60 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                             </div>
                         `;
                     } else if (item.isParcelado && item.total > 1) {
-                        const initAt = item.initAtual || 1;
-                        const tot = item.total || 1;
-                        const progressPct = Math.min(100, Math.round((initAt / tot) * 100));
-                        const faltam = Math.max(0, tot - initAt);
+                        const parsedFromLabel = typeof item.parcelaExibida === 'string' && item.parcelaExibida.includes('/')
+                            ? parseInt(item.parcelaExibida.split('/')[0], 10)
+                            : NaN;
+                        const currentParcela = Number.isFinite(item.parcelaNoMes)
+                            ? item.parcelaNoMes
+                            : (Number.isFinite(parsedFromLabel) ? parsedFromLabel : (item.initAtual || 1));
+                        const tot = Math.max(1, item.total || 1);
+                        const clampedCur = Math.min(tot, Math.max(1, currentParcela));
+                        const progressPct = Math.min(100, Math.round((clampedCur / tot) * 100));
+                        const faltam = Math.max(0, tot - clampedCur);
+                        const isLastInstallment = faltam === 0;
+                        const isPenultimate = faltam === 1;
+                        const isEarlySettled = !isLastInstallment && Number(item.restanteAposEsteMes || 0) <= 0;
+                        const progressStateClass = (isLastInstallment || isEarlySettled) ? 'is-done' : (isPenultimate ? 'is-almost' : '');
+                        const tooltipText = isLastInstallment
+                            ? `Parcela ${clampedCur} de ${tot} (100%) — última parcela`
+                            : `Parcela ${clampedCur} de ${tot} (${progressPct}%) — ${faltam === 1 ? 'falta 1 parcela após esta' : `restam ${faltam} parcelas após esta`}`;
+
+                        let barHtml = '';
+                        if (tot <= 12) {
+                            const segs = Array.from({ length: tot }, (_, idx) => {
+                                const filled = (idx + 1) <= clampedCur;
+                                return `<span class="fatura-seg${filled ? ' is-filled' : ''}"></span>`;
+                            }).join('');
+                            barHtml = `<div class="fatura-parcela-segments ${progressStateClass}" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100" aria-label="${tooltipText}">${segs}</div>`;
+                        } else {
+                            barHtml = `<div class="fatura-parcela-bar ${progressStateClass}" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100" aria-label="${tooltipText}"><i style="width: ${progressPct}%;"></i></div>`;
+                        }
 
                         parcelaHtml = `
-                            <div class="fatura-parcela-wrap">
-                                <span class="fatura-parcela-text">${escapeHtml(item.parcelaExibida || `${initAt}/${tot}`)}</span>
-                                <div class="fatura-parcela-bar">
-                                    <i style="width: ${progressPct}%;"></i>
+                            <div class="fatura-parcela-wrap" title="${tooltipText}">
+                                <div class="fatura-parcela-head">
+                                    <span class="fatura-parcela-text">${escapeHtml(item.parcelaExibida || `${clampedCur}/${tot}`)}</span>
+                                    <span class="fatura-parcela-pct ${progressStateClass}">${progressPct}%</span>
                                 </div>
+                                ${barHtml}
                             </div>
                         `;
+
+                        let restanteSubHtml = '';
+                        if (isLastInstallment) {
+                            restanteSubHtml = `<span class="fatura-restante-sub is-done">✓ Última</span>`;
+                        } else if (isEarlySettled) {
+                            restanteSubHtml = `<span class="fatura-restante-sub is-done">✓ Quitado</span>`;
+                        } else if (isPenultimate) {
+                            restanteSubHtml = `<span class="fatura-restante-sub is-almost">falta 1</span>`;
+                        } else {
+                            restanteSubHtml = `<span class="fatura-restante-sub">restam ${faltam}</span>`;
+                        }
+
                         restanteHtml = `
                             <div class="fatura-restante-wrap">
-                                <span class="fatura-restante-val money">${fmt(item.restanteAposEsteMes)}</span>
-                                <span class="fatura-restante-sub">${faltam > 0 ? `restam ${faltam}` : 'última'}</span>
+                                <span class="fatura-restante-val money ${(isLastInstallment || isEarlySettled) ? 'is-muted' : ''}">${fmt(item.restanteAposEsteMes)}</span>
+                                ${restanteSubHtml}
                             </div>
                         `;
                     } else {
@@ -8146,8 +8177,8 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                             </div>
                         </td>
                         <td class="col-parcela">${parcelaHtml}</td>
-                        <td class="col-val" style="text-align: right;">${valHtml}</td>
-                        <td class="col-restante" style="text-align: right;">${restanteHtml}</td>
+                        <td class="col-val" style="text-align: center;">${valHtml}</td>
+                        <td class="col-restante" style="text-align: center;">${restanteHtml}</td>
                         <td class="col-actions" style="text-align: center;">${actionsHtml}</td>
                     `;
                     return tr;

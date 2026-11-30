@@ -129,9 +129,27 @@
         body.light-theme .search::placeholder {
             color: #94a3b8;
         }
+        body.light-theme .fatura-hero-card,
         body.light-theme .fatura-section-card,
         body.light-theme .fatura-kpi-card {
+            background: #ffffff;
+            border-color: var(--line);
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        body.light-theme .fatura-cc-card,
+        body.light-theme .fatura-mini-kpi-card {
+            background: #f8fafc;
+            border-color: var(--line);
+        }
+        body.light-theme .fatura-cc-name,
+        body.light-theme .fatura-cc-value,
+        body.light-theme .fatura-mini-kpi-val,
+        body.light-theme .fatura-section-title-wrap .chart-title {
+            color: var(--text) !important;
+        }
+        body.light-theme .fatura-cc-count {
+            background: #e2e8f0;
+            color: var(--muted);
         }
         body.light-theme .fatura-section-header,
         body.light-theme .fatura-hero-header {
@@ -157,8 +175,13 @@
         }
         body.light-theme .fatura-cc-progress-bg,
         body.light-theme .fatura-mini-progress,
+        body.light-theme .fatura-parcela-bar,
+        body.light-theme .fatura-parcela-segments .fatura-seg:not(.is-filled),
         body.light-theme .smart-insight-progress-bar {
             background: #e2e8f0;
+        }
+        body.light-theme .fatura-parcela-text {
+            color: var(--text);
         }
         body.light-theme .fatura-timeline-item {
             background: #f8fafc;
@@ -4546,15 +4569,14 @@
 
 
 /* ==========================================================
-   💳 FATURAS & PARCELAS 2.0 (MODERNIZAÇÃO COMPLETA)
+   💳 FATURAS & PARCELAS 2.0 (OBJETIVO & COMPACTO)
    ========================================================== */
 .fatura-hero-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 20px 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    background: #121a2e;
+    border: 1px solid #1f2a44;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 12px;
 }
 
 .fatura-hero-main {
@@ -4562,42 +4584,22 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 18px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.fatura-hero-title-group {
-    display: flex;
-    align-items: center;
     gap: 12px;
 }
 
-.fatura-hero-icon {
+.fatura-hero-left {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(79, 140, 255, 0.2) 0%, rgba(157, 140, 255, 0.15) 100%);
-    border: 1px solid rgba(79, 140, 255, 0.3);
-    font-size: 22px;
+    flex-wrap: wrap;
+    gap: 14px;
 }
 
 .fatura-hero-title {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: 18px;
+    font-weight: 700;
     color: var(--text);
-    letter-spacing: -0.3px;
-}
-
-.fatura-hero-subtitle {
-    margin: 4px 0 0 0;
-    font-size: 12.5px;
-    color: var(--muted);
+    letter-spacing: -0.01em;
 }
 
 /* Stepper de Mês da Fatura */
@@ -4775,12 +4777,12 @@
     color: var(--text);
 }
 
-/* 4 Cards de KPI Executivos */
+/* 4 Cards de KPI Objetivos e Compactos */
 .fatura-kpis-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 20px;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
 @media (max-width: 1024px) {
@@ -4795,110 +4797,88 @@
 }
 
 .fatura-kpi-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px 18px;
+    background: #121a2e;
+    border: 1px solid #1f2a44;
+    border-radius: 12px;
+    padding: 12px 16px;
     position: relative;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 110px;
-    transition: transform 0.15s ease, border-color 0.15s ease;
+    transition: border-color 0.15s ease;
 }
 
 .fatura-kpi-card:hover {
-    transform: translateY(-2px);
-}
-
-.fatura-kpi-card.hero-fatura {
-    border-left: 4px solid var(--red);
-    background: linear-gradient(135deg, rgba(239, 111, 108, 0.06) 0%, var(--panel) 100%);
-}
-
-.fatura-kpi-card.projected-fatura {
-    border-left: 4px solid var(--blue);
-    background: linear-gradient(135deg, rgba(79, 140, 255, 0.06) 0%, var(--panel) 100%);
-}
-
-.fatura-kpi-card.next-fatura {
-    border-left: 4px solid var(--amber);
-    background: linear-gradient(135deg, rgba(240, 184, 74, 0.06) 0%, var(--panel) 100%);
-}
-
-.fatura-kpi-card.future-fatura {
-    border-left: 4px solid var(--violet);
-    background: linear-gradient(135deg, rgba(157, 140, 255, 0.06) 0%, var(--panel) 100%);
+    border-color: #2b3a63;
 }
 
 .fatura-kpi-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    gap: 8px;
+    margin-bottom: 4px;
 }
 
 .fatura-kpi-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #8d9bbd;
+    letter-spacing: 0.01em;
 }
 
 .fatura-status-badge {
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(239, 111, 108, 0.15);
+    background: rgba(239, 111, 108, 0.14);
     color: var(--red);
-    border: 1px solid rgba(239, 111, 108, 0.3);
+    border: 1px solid rgba(239, 111, 108, 0.28);
 }
 
 .fatura-status-badge.closed {
-    background: rgba(240, 184, 74, 0.15);
+    background: rgba(240, 184, 74, 0.14);
     color: var(--amber);
-    border-color: rgba(240, 184, 74, 0.3);
+    border-color: rgba(240, 184, 74, 0.28);
 }
 
 .fatura-status-badge.settled {
-    background: rgba(76, 195, 138, 0.15);
+    background: rgba(76, 195, 138, 0.14);
     color: var(--green);
-    border-color: rgba(76, 195, 138, 0.3);
+    border-color: rgba(76, 195, 138, 0.28);
 }
 
 .fatura-mini-pill {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: rgba(79, 140, 255, 0.15);
-    color: var(--blue);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(79, 140, 255, 0.14);
+    color: #93c5fd;
 }
 
 .fatura-mini-pill.debt {
-    background: rgba(157, 140, 255, 0.15);
-    color: var(--violet);
+    background: rgba(157, 140, 255, 0.14);
+    color: #c4b5fd;
 }
 
 .fatura-trend-pill {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: rgba(240, 184, 74, 0.15);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(240, 184, 74, 0.14);
     color: var(--amber);
 }
 
 .fatura-kpi-value {
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 4px 0 6px;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 2px 0 4px;
+    font-variant-numeric: tabular-nums;
 }
 
 .fatura-kpi-card.hero-fatura .fatura-kpi-value {
@@ -4906,7 +4886,7 @@
 }
 
 .fatura-kpi-card.projected-fatura .fatura-kpi-value {
-    color: var(--blue);
+    color: #93c5fd;
 }
 
 .fatura-kpi-card.next-fatura .fatura-kpi-value {
@@ -4919,18 +4899,17 @@
 
 .fatura-kpi-sub {
     font-size: 11.5px;
-    color: var(--muted);
-    line-height: 1.35;
+    color: #7b89ab;
+    line-height: 1.3;
 }
 
 /* Seções Principais (Cards de Cartão e Tabela) */
 .fatura-section-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px 22px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+    background: #121a2e;
+    border: 1px solid #1f2a44;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 12px;
 }
 
 .fatura-section-header {
@@ -4938,27 +4917,29 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1a2440;
 }
 
 .fatura-section-title-wrap {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 8px;
     flex-wrap: wrap;
 }
 
-.fatura-section-icon {
-    font-size: 18px;
+.fatura-section-title-wrap .chart-title {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+    color: #e8ecf6 !important;
 }
 
 .fatura-section-hint {
     font-size: 12px;
-    color: var(--muted);
-    font-weight: 500;
+    color: #7b89ab;
+    font-weight: 400;
 }
 
 .fatura-section-count {
@@ -5010,100 +4991,101 @@
     background: #3b74db;
 }
 
-/* Grid de Cartões de Crédito Visuais */
+/* Grid de Cartões de Crédito Compactos */
 .fatura-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
 }
 
 .fatura-cc-card {
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px;
+    background: #0e1527;
+    border: 1px solid #1f2a44;
+    border-radius: 10px;
+    padding: 10px 14px;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: border-color 0.15s ease, background 0.15s ease;
     position: relative;
-    overflow: hidden;
 }
 
 .fatura-cc-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    border-color: #2f3f6b;
+    background: #141c33;
 }
 
 .fatura-cc-card.selected {
     border-color: var(--blue) !important;
-    box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+    background: rgba(79, 140, 255, 0.08) !important;
+    box-shadow: 0 0 0 1px var(--blue) !important;
 }
 
 .fatura-cc-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    gap: 10px;
+    margin-bottom: 8px;
 }
 
 .fatura-cc-name-wrap {
     display: flex;
     align-items: center;
-    gap: 6px;
-}
-
-.fatura-cc-chip-icon {
-    font-size: 16px;
+    gap: 7px;
+    min-width: 0;
 }
 
 .fatura-cc-name {
-    font-size: 13.5px;
-    font-weight: 800;
-    color: var(--text);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e8ecf6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .fatura-cc-count {
     font-size: 11px;
     font-weight: 600;
-    color: var(--muted);
+    color: #8d9bbd;
+    background: #1a2440;
+    padding: 1px 6px;
+    border-radius: 99px;
+}
+
+.fatura-cc-right {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .fatura-cc-value {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: var(--red);
-    margin-bottom: 10px;
-    letter-spacing: -0.02em;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
 }
 
 .fatura-cc-progress-bg {
     width: 100%;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.08);
+    height: 4px;
+    background: #1e2844;
     border-radius: 999px;
     overflow: hidden;
-    margin-bottom: 8px;
 }
 
 .fatura-cc-progress-fill {
     height: 100%;
     border-radius: 999px;
     background: var(--blue);
-    transition: width 0.3s ease;
-}
-
-.fatura-cc-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    color: var(--muted);
+    transition: width 0.25s ease;
 }
 
 .fatura-cc-pct {
-    font-weight: 700;
-    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    color: #8d9bbd;
+    font-variant-numeric: tabular-nums;
 }
 
 /* Tabela Moderna da Fatura */
@@ -5287,8 +5269,8 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    padding: 24px 28px 18px;
+    gap: 14px;
+    padding: 18px 28px 14px;
 }
 .fatura-card-header-left {
     display: flex;
@@ -5355,18 +5337,22 @@
     outline-offset: 2px !important;
 }
 
-/* Mini-KPIs dentro do Card */
+/* Mini-KPIs dentro do Card (faixa slim de 1 linha) */
 .fatura-mini-kpis {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    padding: 0 28px 18px;
+    gap: 10px;
+    padding: 0 28px 14px;
 }
 .fatura-mini-kpi-card {
-    background: #141c30;
+    background: #0e1527;
     border: 1px solid #1f2a44;
-    border-radius: 12px;
-    padding: 14px 18px;
+    border-radius: 10px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
     transition: border-color 0.15s ease, background 0.15s ease;
     cursor: pointer;
 }
@@ -5382,15 +5368,15 @@
     font-size: 12px;
     font-weight: 500;
     color: #8d9bbd;
-    display: block;
-    margin-bottom: 4px;
+    white-space: nowrap;
 }
 .fatura-mini-kpi-val {
-    font-size: 22px;
+    font-size: 15px;
     font-weight: 700;
     color: #ffffff;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 /* 2. Barra de Ferramentas */
@@ -5398,14 +5384,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 0 28px 20px;
+    gap: 14px;
+    padding: 0 28px 14px;
     flex-wrap: wrap;
 }
 .fatura-search-wrapper {
     position: relative;
     flex: 1;
     min-width: 240px;
+    max-width: 460px;
     display: flex;
     align-items: center;
 }
@@ -5519,7 +5506,8 @@
 /* Linhas com CSS Grid */
 .fatura-grid-row {
     display: grid !important;
-    grid-template-columns: 56px minmax(200px, 2.2fr) 140px 130px 110px 120px 84px !important;
+    grid-template-columns: 50px minmax(195px, 255px) minmax(115px, 145px) 140px 105px 110px 84px !important;
+    justify-content: space-between !important;
     gap: 16px !important;
     align-items: center !important;
     padding: 14px 28px !important;
@@ -5664,21 +5652,65 @@
     text-overflow: ellipsis;
 }
 
-/* Parcela: Barra de Progresso ou À vista */
+/* Parcela: Barra de Progresso (Segmentada ou Contínua) */
 .fatura-parcela-wrap {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    width: 92px;
+    gap: 6px;
+    width: 140px;
+    max-width: 100%;
+}
+.fatura-parcela-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
 }
 .fatura-parcela-text {
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e8ecf6;
+    font-variant-numeric: tabular-nums;
+}
+.fatura-parcela-pct {
+    font-size: 11.5px;
     font-weight: 600;
-    color: #c4ccff;
+    color: #8d9bbd;
+    font-variant-numeric: tabular-nums;
+}
+.fatura-parcela-pct.is-done {
+    color: #4ade80;
+}
+.fatura-parcela-pct.is-almost {
+    color: #fbbf6a;
+}
+.fatura-parcela-segments {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    height: 6px;
+}
+.fatura-parcela-segments .fatura-seg {
+    flex: 1;
+    height: 100%;
+    border-radius: 3px;
+    background: #222d4d;
+    transition: background 0.15s ease;
+}
+.fatura-parcela-segments .fatura-seg.is-filled {
+    background: linear-gradient(90deg, #6366f1, #818cf8);
+}
+.fatura-parcela-segments.is-done .fatura-seg.is-filled {
+    background: #4ade80;
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.25);
+}
+.fatura-parcela-segments.is-almost .fatura-seg.is-filled {
+    background: linear-gradient(90deg, #818cf8, #fbbf6a);
 }
 .fatura-parcela-bar {
-    height: 5px;
-    background: #26325a;
+    height: 6px;
+    background: #222d4d;
     border-radius: 99px;
     overflow: hidden;
     width: 100%;
@@ -5686,8 +5718,14 @@
 .fatura-parcela-bar i {
     display: block;
     height: 100%;
-    background: #818cf8;
+    background: linear-gradient(90deg, #6366f1, #818cf8);
     border-radius: 99px;
+}
+.fatura-parcela-bar.is-done i {
+    background: #4ade80;
+}
+.fatura-parcela-bar.is-almost i {
+    background: linear-gradient(90deg, #818cf8, #fbbf6a);
 }
 .fatura-avista-wrap {
     display: flex;
@@ -5717,7 +5755,8 @@
 .fatura-restante-wrap {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
+    text-align: center;
     gap: 2px;
 }
 .fatura-restante-val {
@@ -5726,14 +5765,26 @@
     color: #e8ecf6;
     font-variant-numeric: tabular-nums;
 }
+.fatura-restante-val.is-muted {
+    color: #8d9bbd;
+    font-weight: 500;
+}
 .fatura-restante-sub {
     font-size: 12px;
     color: #9fb0d3;
 }
+.fatura-restante-sub.is-done {
+    color: #4ade80;
+    font-weight: 600;
+}
+.fatura-restante-sub.is-almost {
+    color: #fbbf6a;
+    font-weight: 600;
+}
 .fatura-quitado-wrap {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 4px;
     font-size: 13px;
     font-weight: 600;

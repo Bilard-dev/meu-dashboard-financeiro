@@ -726,7 +726,7 @@
 
                 <!-- SEÇÃO 2: TABELA DE COMPRAS E ASSINATURAS DO MÊS (REDESIGN 2026) -->
                 <div class="fatura-section-card fatura-table-card">
-                    <!-- 1. CABEÇALHO DO CARD -->
+                    <!-- 1. CABEÇALHO DO CARD + FILTROS RÁPIDOS (MESMA LINHA) -->
                     <div class="fatura-card-header">
                         <div class="fatura-card-header-left">
                             <h3 class="fatura-card-title">Compras e assinaturas da fatura</h3>
@@ -742,46 +742,37 @@
                             </span>
                         </div>
                         <div class="fatura-card-header-right">
-                            <button type="button" class="fatura-primary-new-btn" onclick="switchTab('novo')">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <line x1="12" y1="5" x2="12" y2="19"/>
-                                    <line x1="5" y1="12" x2="19" y2="12"/>
-                                </svg>
-                                <span>Nova compra</span>
-                            </button>
+                            <div class="fatura-filter-buttons" id="parcelasTypeButtons">
+                                <button type="button" class="fatura-filter-btn active" data-type="all" onclick="setParcelasTypeFilter('all')">Todos</button>
+                                <button type="button" class="fatura-filter-btn" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">Parcelados</button>
+                                <button type="button" class="fatura-filter-btn" data-type="avista" onclick="setParcelasTypeFilter('avista')">À vista</button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- MINI-KPIS DA FATURA (PARCELADOS, À VISTA, RESTANTE) -->
-                    <div class="fatura-mini-kpis">
-                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiParcelados" onclick="setParcelasTypeFilter('parcelado')" role="button" tabindex="0" title="Filtrar por Parcelados">
-                            <span class="fatura-mini-kpi-label">Parcelados (mensal)</span>
-                            <div class="fatura-mini-kpi-val money" id="faturaMiniValParcelado">R$ 0,00</div>
-                        </div>
-                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiAvista" onclick="setParcelasTypeFilter('avista')" role="button" tabindex="0" title="Filtrar por À vista">
-                            <span class="fatura-mini-kpi-label">À vista</span>
-                            <div class="fatura-mini-kpi-val money" id="faturaMiniValAvista">R$ 0,00</div>
-                        </div>
-                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiRestante">
-                            <span class="fatura-mini-kpi-label">Ainda a pagar nas parcelas</span>
-                            <div class="fatura-mini-kpi-val money" id="faturaMiniValRestante">R$ 0,00</div>
-                        </div>
-                    </div>
-
-                    <!-- 2. BARRA DE FERRAMENTAS -->
+                    <!-- 2. FAIXA ÚNICA: RESUMO DA FATURA (3 VALORES COMPACTOS) + BUSCA NA MESMA LINHA -->
                     <div class="fatura-toolbar">
+                        <div class="fatura-mini-kpis">
+                            <div class="fatura-mini-kpi-card" id="faturaMiniKpiParcelados" onclick="setParcelasTypeFilter('parcelado')" role="button" tabindex="0" title="Filtrar por Parcelados">
+                                <span class="fatura-mini-kpi-label">Parcelados</span>
+                                <div class="fatura-mini-kpi-val money" id="faturaMiniValParcelado">R$ 0,00</div>
+                            </div>
+                            <div class="fatura-mini-kpi-card" id="faturaMiniKpiAvista" onclick="setParcelasTypeFilter('avista')" role="button" tabindex="0" title="Filtrar por À vista">
+                                <span class="fatura-mini-kpi-label">À vista</span>
+                                <div class="fatura-mini-kpi-val money" id="faturaMiniValAvista">R$ 0,00</div>
+                            </div>
+                            <div class="fatura-mini-kpi-card" id="faturaMiniKpiRestante" onclick="setParcelasTypeFilter('all')" role="button" tabindex="0" title="Mostrar todos os lançamentos">
+                                <span class="fatura-mini-kpi-label">Total da fatura</span>
+                                <div class="fatura-mini-kpi-val money" id="faturaMiniValRestante">R$ 0,00</div>
+                            </div>
+                        </div>
                         <div class="fatura-search-wrapper">
                             <svg viewBox="0 0 24 24" class="fatura-search-icon" aria-hidden="true">
                                 <circle cx="11" cy="11" r="7"/>
                                 <path d="M20 20l-3.5-3.5"/>
                             </svg>
-                            <input type="text" id="parcelasSearchInput" aria-label="Buscar por descrição ou categoria" class="fatura-search-input" placeholder="Buscar por descrição ou categoria" oninput="renderParcelasTab()">
+                            <input type="text" id="parcelasSearchInput" aria-label="Buscar por descrição ou categoria" class="fatura-search-input" placeholder="Buscar descrição ou categoria" oninput="renderParcelasTab()">
                             <button type="button" class="fatura-clear-btn fatura-search-clear-btn" onclick="resetParcelasFilters()" aria-label="Limpar Filtros" title="Limpar Filtros">Limpar</button>
-                        </div>
-                        <div class="fatura-filter-buttons" id="parcelasTypeButtons">
-                            <button type="button" class="fatura-filter-btn active" data-type="all" onclick="setParcelasTypeFilter('all')">Todos</button>
-                            <button type="button" class="fatura-filter-btn" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">Parcelados</button>
-                            <button type="button" class="fatura-filter-btn" data-type="avista" onclick="setParcelasTypeFilter('avista')">À vista</button>
                         </div>
                     </div>
 
@@ -7960,8 +7951,13 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             }
 
             // 4. TABELA DE COMPRAS DA FATURA (REDESIGN 2026)
+            const getItemTime = (it) => {
+                if (it.date instanceof Date && !isNaN(it.date)) return it.date.getTime();
+                const raw = it.rawDate || it.date;
+                return raw ? new Date(String(raw).slice(0, 10) + 'T12:00:00').getTime() : 0;
+            };
             const filteredItemsNoMes = [...itemsNoMes];
-            filteredItemsNoMes.sort((a, b) => b.date - a.date);
+            filteredItemsNoMes.sort((a, b) => getItemTime(b) - getItemTime(a));
 
             const countEl = document.getElementById('parcelasTableCount');
             if (countEl) countEl.innerText = `${filteredItemsNoMes.length} lançamento${filteredItemsNoMes.length === 1 ? '' : 's'}`;
@@ -7981,7 +7977,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             if (miniValAvista) miniValAvista.innerText = fmt(totalAvista);
 
             const miniValRest = document.getElementById('faturaMiniValRestante');
-            if (miniValRest) miniValRest.innerText = fmt(totalRestanteFuturo);
+            if (miniValRest) miniValRest.innerText = fmt(totalFaturaSelecionada);
 
             const tbody = document.getElementById('parcelasTableBody');
             tbody.innerHTML = '';
@@ -8002,10 +7998,13 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     const tr = document.createElement('tr');
                     tr.className = 'fatura-grid-row fatura-item-row';
 
-                    const d = String(item.date.getDate()).padStart(2, '0');
-                    const m = String(item.date.getMonth() + 1).padStart(2, '0');
+                    const itemDateObj = item.date instanceof Date && !isNaN(item.date)
+                        ? item.date
+                        : new Date(String(item.rawDate || item.date).slice(0, 10) + 'T12:00:00');
+                    const d = String(itemDateObj.getDate()).padStart(2, '0');
+                    const m = String(itemDateObj.getMonth() + 1).padStart(2, '0');
                     const dateShort = `${d}/${m}`;
-                    const fullDate = item.date.toLocaleDateString('pt-BR');
+                    const fullDate = itemDateObj.toLocaleDateString('pt-BR');
 
                     const cat = item.category || 'Geral';
                     const catColor = getCatColor(cat);
@@ -8125,7 +8124,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                         const ocorrenciaIdParam = item.ocorrencia_id ? `'${item.ocorrencia_id}'` : "''";
                         actionsHtml = `
                             <div class="fatura-actions-wrap">
-                                <button type="button" class="fatura-action-btn confirm-btn" aria-label="Confirmar ${escapeHtml(item.desc)}" title="Confirmar Cobrança Real" onclick="openConfirmarOcorrenciaModal(${ocorrenciaIdParam}, '${safeDescEsc}', 'assinatura_cartao', '${item.date.toISOString().split('T')[0]}', ${item.value})">
+                                <button type="button" class="fatura-action-btn confirm-btn" aria-label="Confirmar ${escapeHtml(item.desc)}" title="Confirmar Cobrança Real" onclick="openConfirmarOcorrenciaModal(${ocorrenciaIdParam}, '${safeDescEsc}', 'assinatura_cartao', '${itemDateObj.toISOString().split('T')[0]}', ${item.value})">
                                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M20 6L9 17l-5-5"/>
                                     </svg>
@@ -8184,42 +8183,46 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                     return tr;
                 };
 
-                if (parceladosList.length > 0) {
-                    const subTotalParc = parceladosList.reduce((acc, i) => acc + (i.value || 0), 0);
-                    const groupTr = document.createElement('tr');
-                    groupTr.className = 'fatura-group-row';
-                    groupTr.innerHTML = `
-                        <td colspan="7">
-                            <div class="fatura-group-inner">
-                                <div class="fatura-group-title-wrap">
-                                    <strong class="fatura-group-title">Parcelados</strong>
-                                    <span class="fatura-group-count">${parceladosList.length} lançamento${parceladosList.length === 1 ? '' : 's'}</span>
+                if (typeFilter === 'all') {
+                    filteredItemsNoMes.forEach(item => tbody.appendChild(renderRow(item)));
+                } else {
+                    if (parceladosList.length > 0) {
+                        const subTotalParc = parceladosList.reduce((acc, i) => acc + (i.value || 0), 0);
+                        const groupTr = document.createElement('tr');
+                        groupTr.className = 'fatura-group-row';
+                        groupTr.innerHTML = `
+                            <td colspan="7">
+                                <div class="fatura-group-inner">
+                                    <div class="fatura-group-title-wrap">
+                                        <strong class="fatura-group-title">Parcelados</strong>
+                                        <span class="fatura-group-count">${parceladosList.length} lançamento${parceladosList.length === 1 ? '' : 's'}</span>
+                                    </div>
+                                    <div class="fatura-group-val money">${fmt(subTotalParc)}</div>
                                 </div>
-                                <div class="fatura-group-val money">${fmt(subTotalParc)}</div>
-                            </div>
-                        </td>
-                    `;
-                    tbody.appendChild(groupTr);
-                    parceladosList.forEach(item => tbody.appendChild(renderRow(item)));
-                }
+                            </td>
+                        `;
+                        tbody.appendChild(groupTr);
+                        parceladosList.forEach(item => tbody.appendChild(renderRow(item)));
+                    }
 
-                if (avistaList.length > 0) {
-                    const subTotalAvista = avistaList.reduce((acc, i) => acc + (i.value || 0), 0);
-                    const groupTr = document.createElement('tr');
-                    groupTr.className = 'fatura-group-row';
-                    groupTr.innerHTML = `
-                        <td colspan="7">
-                            <div class="fatura-group-inner">
-                                <div class="fatura-group-title-wrap">
-                                    <strong class="fatura-group-title">À vista</strong>
-                                    <span class="fatura-group-count">${avistaList.length} lançamento${avistaList.length === 1 ? '' : 's'}</span>
+                    if (avistaList.length > 0) {
+                        const subTotalAvista = avistaList.reduce((acc, i) => acc + (i.value || 0), 0);
+                        const groupTr = document.createElement('tr');
+                        groupTr.className = 'fatura-group-row';
+                        groupTr.innerHTML = `
+                            <td colspan="7">
+                                <div class="fatura-group-inner">
+                                    <div class="fatura-group-title-wrap">
+                                        <strong class="fatura-group-title">À vista</strong>
+                                        <span class="fatura-group-count">${avistaList.length} lançamento${avistaList.length === 1 ? '' : 's'}</span>
+                                    </div>
+                                    <div class="fatura-group-val money">${fmt(subTotalAvista)}</div>
                                 </div>
-                                <div class="fatura-group-val money">${fmt(subTotalAvista)}</div>
-                            </div>
-                        </td>
-                    `;
-                    tbody.appendChild(groupTr);
-                    avistaList.forEach(item => tbody.appendChild(renderRow(item)));
+                            </td>
+                        `;
+                        tbody.appendChild(groupTr);
+                        avistaList.forEach(item => tbody.appendChild(renderRow(item)));
+                    }
                 }
             }
 

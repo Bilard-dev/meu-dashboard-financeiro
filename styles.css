@@ -5337,24 +5337,25 @@
     outline-offset: 2px !important;
 }
 
-/* Mini-KPIs dentro do Card (faixa slim de 1 linha) */
+/* Mini-KPIs compactos + Busca na mesma linha */
 .fatura-mini-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    padding: 0 28px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 .fatura-mini-kpi-card {
     background: #0e1527;
     border: 1px solid #1f2a44;
     border-radius: 10px;
-    padding: 9px 14px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+    height: 40px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     transition: border-color 0.15s ease, background 0.15s ease;
     cursor: pointer;
+    flex-shrink: 0;
 }
 .fatura-mini-kpi-card:hover {
     border-color: #2b3a63;
@@ -5371,7 +5372,7 @@
     white-space: nowrap;
 }
 .fatura-mini-kpi-val {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.01em;
@@ -5379,28 +5380,27 @@
     white-space: nowrap;
 }
 
-/* 2. Barra de Ferramentas */
+/* 2. Barra de Ferramentas (Mini-KPIs + Busca na mesma linha) */
 .fatura-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px;
     padding: 0 28px 14px;
     flex-wrap: wrap;
 }
 .fatura-search-wrapper {
     position: relative;
     flex: 1;
-    min-width: 240px;
-    max-width: 460px;
+    min-width: 220px;
     display: flex;
     align-items: center;
 }
 .fatura-search-icon {
     position: absolute;
-    left: 14px;
-    width: 18px;
-    height: 18px;
+    left: 12px;
+    width: 16px;
+    height: 16px;
     fill: none;
     stroke: #8d9bbd;
     stroke-width: 2px;
@@ -5410,12 +5410,12 @@
 }
 .fatura-search-input {
     width: 100% !important;
-    height: 44px !important;
+    height: 40px !important;
     background: #0e1527 !important;
     border: 1px solid #1f2a44 !important;
     border-radius: 10px !important;
-    padding: 0 76px 0 42px !important;
-    font-size: 14px !important;
+    padding: 0 68px 0 36px !important;
+    font-size: 13.5px !important;
     color: #e8ecf6 !important;
     font-family: inherit !important;
     outline: none !important;
@@ -5449,10 +5449,10 @@
     gap: 8px;
 }
 .fatura-filter-btn {
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 10px;
-    font-size: 13.5px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13px;
     font-weight: 600;
     color: #8d9bbd;
     background: #0e1527;
@@ -5843,13 +5843,21 @@
     .fatura-card-header {
         padding: 16px 16px 12px;
     }
+    .fatura-card-header-right {
+        width: 100%;
+    }
     .fatura-mini-kpis {
+        display: grid;
         grid-template-columns: 1fr;
         gap: 8px;
-        padding: 0 16px 14px;
+        width: 100%;
+    }
+    .fatura-mini-kpi-card {
+        width: 100%;
+        justify-content: space-between;
     }
     .fatura-toolbar {
-        padding: 0 16px 16px;
+        padding: 0 16px 14px;
         flex-direction: column;
         align-items: stretch;
     }

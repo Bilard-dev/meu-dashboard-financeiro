@@ -662,11 +662,6 @@
                                     <option value="all">Todas as Categorias</option>
                                 </select>
                             </div>
-
-                            <div class="fatura-search-box">
-                                <input type="text" id="parcelasSearchInput" aria-label="Buscar parcelas por descrição" class="fatura-search-input" placeholder="🔍 Buscar compra..." oninput="renderParcelasTab()">
-                                <button type="button" class="fatura-clear-btn" onclick="resetParcelasFilters()" aria-label="Limpar Filtros" title="Limpar Filtros">Limpar</button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -732,36 +727,87 @@
                     <div id="cartoesSummaryContainer" class="fatura-cards-grid"></div>
                 </div>
 
-                <!-- SEÇÃO 2: TABELA DE COMPRAS E ASSINATURAS DO MÊS -->
-                <div class="fatura-section-card">
-                    <div class="fatura-section-header">
-                        <div class="fatura-section-title-wrap">
-                            <span class="fatura-section-icon">📑</span>
-                            <h3 class="chart-title" style="margin:0;">Compras e Assinaturas da Fatura</h3>
-                            <span class="fatura-section-count" id="parcelasTableCount">0 lançamentos</span>
+                <!-- SEÇÃO 2: TABELA DE COMPRAS E ASSINATURAS DO MÊS (REDESIGN 2026) -->
+                <div class="fatura-section-card fatura-table-card">
+                    <!-- 1. CABEÇALHO DO CARD -->
+                    <div class="fatura-card-header">
+                        <div class="fatura-card-header-left">
+                            <h3 class="fatura-card-title">Compras e assinaturas da fatura</h3>
+                            <span class="fatura-header-chip" id="parcelasTableCount">0 lançamentos</span>
+                            <span class="fatura-header-amber-chip" id="parcelasFaturaBadge">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                <span id="parcelasFaturaBadgeText">Fatura</span>
+                            </span>
                         </div>
-                        <div class="fatura-table-actions">
-                            <button type="button" class="fatura-action-new-btn" onclick="switchTab('novo')">➕ Nova Compra</button>
+                        <div class="fatura-card-header-right">
+                            <button type="button" class="fatura-primary-new-btn" onclick="switchTab('novo')">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                                <span>Nova compra</span>
+                            </button>
                         </div>
                     </div>
-                    <div class="table-responsive">
+
+                    <!-- MINI-KPIS DA FATURA (PARCELADOS, À VISTA, RESTANTE) -->
+                    <div class="fatura-mini-kpis">
+                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiParcelados" onclick="setParcelasTypeFilter('parcelado')" role="button" tabindex="0" title="Filtrar por Parcelados">
+                            <span class="fatura-mini-kpi-label">Parcelados (mensal)</span>
+                            <div class="fatura-mini-kpi-val money" id="faturaMiniValParcelado">R$ 0,00</div>
+                        </div>
+                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiAvista" onclick="setParcelasTypeFilter('avista')" role="button" tabindex="0" title="Filtrar por À vista">
+                            <span class="fatura-mini-kpi-label">À vista</span>
+                            <div class="fatura-mini-kpi-val money" id="faturaMiniValAvista">R$ 0,00</div>
+                        </div>
+                        <div class="fatura-mini-kpi-card" id="faturaMiniKpiRestante">
+                            <span class="fatura-mini-kpi-label">Ainda a pagar nas parcelas</span>
+                            <div class="fatura-mini-kpi-val money" id="faturaMiniValRestante">R$ 0,00</div>
+                        </div>
+                    </div>
+
+                    <!-- 2. BARRA DE FERRAMENTAS -->
+                    <div class="fatura-toolbar">
+                        <div class="fatura-search-wrapper">
+                            <svg viewBox="0 0 24 24" class="fatura-search-icon" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"/>
+                                <path d="M20 20l-3.5-3.5"/>
+                            </svg>
+                            <input type="text" id="parcelasSearchInput" aria-label="Buscar por descrição ou categoria" class="fatura-search-input" placeholder="Buscar por descrição ou categoria" oninput="renderParcelasTab()">
+                            <button type="button" class="fatura-clear-btn fatura-search-clear-btn" onclick="resetParcelasFilters()" aria-label="Limpar Filtros" title="Limpar Filtros">Limpar</button>
+                        </div>
+                        <div class="fatura-filter-buttons" id="parcelasTypeButtons">
+                            <button type="button" class="fatura-filter-btn active" data-type="all" onclick="setParcelasTypeFilter('all')">Todos</button>
+                            <button type="button" class="fatura-filter-btn" data-type="parcelado" onclick="setParcelasTypeFilter('parcelado')">Parcelados</button>
+                            <button type="button" class="fatura-filter-btn" data-type="avista" onclick="setParcelasTypeFilter('avista')">À vista</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. TABELA COM ROLAGEM HORIZONTAL ISOLADA (MIN-WIDTH ~900PX) -->
+                    <div class="fatura-table-wrapper table-responsive">
                         <table class="data-table fatura-modern-table">
                             <thead>
-                                <tr>
-                                    <th style="width: 105px;">Data Compra</th>
-                                    <th>Descrição & Categoria</th>
-                                    <th style="width: 130px;">Cartão</th>
-                                    <th style="width: 160px;">Fatura Competência</th>
-                                    <th style="width: 140px;">Parcela / Tipo</th>
-                                    <th style="width: 120px; text-align: right;">Valor Mensal</th>
-                                    <th style="width: 150px; text-align: right;">Restante Após Este Mês</th>
-                                    <th style="text-align:center; width: 90px;">Ações</th>
+                                <tr class="fatura-grid-row fatura-head-row">
+                                    <th class="col-date">DATA</th>
+                                    <th class="col-desc">DESCRIÇÃO</th>
+                                    <th class="col-cartao">CARTÃO</th>
+                                    <th class="col-parcela">PARCELA</th>
+                                    <th class="col-val" style="text-align: right;">VALOR MENSAL</th>
+                                    <th class="col-restante" style="text-align: right;">RESTANTE</th>
+                                    <th class="col-actions" style="text-align: center;">AÇÕES</th>
                                 </tr>
                             </thead>
                             <tbody id="parcelasTableBody"></tbody>
                         </table>
                     </div>
-                    <div class="fatura-table-footer" id="parcelasTableFooter"></div>
+
+                    <!-- 4. RODAPÉ DO CARD -->
+                    <div class="fatura-card-footer" id="parcelasTableFooter"></div>
                 </div>
 
                 <!-- SEÇÃO 3: CRONOGRAMA & QUITAÇÃO DE PARCELAMENTOS -->
@@ -7668,7 +7714,11 @@ async function addOrUpdateTransaction(e, isBatch = false) {
         function setParcelasTypeFilter(type) {
             const select = document.getElementById('parcelasTypeFilter');
             if (select) {
-                select.value = type;
+                if (select.value === type && type !== 'all') {
+                    select.value = 'all';
+                } else {
+                    select.value = type;
+                }
                 updateParcelasTypeChips();
                 renderParcelasTab();
             }
@@ -7679,6 +7729,54 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             document.querySelectorAll('#parcelasTypeChipsGroup .fatura-chip').forEach(chip => {
                 chip.classList.toggle('active', chip.dataset.type === currentVal);
             });
+            document.querySelectorAll('#parcelasTypeButtons .fatura-filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === currentVal);
+            });
+            const cardParc = document.getElementById('faturaMiniKpiParcelados');
+            if (cardParc) cardParc.classList.toggle('active', currentVal === 'parcelado');
+            const cardAvista = document.getElementById('faturaMiniKpiAvista');
+            if (cardAvista) cardAvista.classList.toggle('active', currentVal === 'avista');
+        }
+
+        function getCardDotColor(cardName) {
+            if (!cardName) return '#94a3b8';
+            const norm = cardName.trim().toLowerCase();
+            if (norm.includes('ml') || norm.includes('mercado')) return '#38bdf8';
+            if (norm.includes('nu') || norm.includes('nubank')) return '#a78bfa';
+            if (norm.includes('pix')) return '#34d399';
+            return '#94a3b8';
+        }
+
+        function getCategoryIconSvg(cat) {
+            const norm = (cat || '').trim().toLowerCase();
+            if (norm.includes('present')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13"/><path d="M3 12h18"/><path d="M12 8c-2-3-5-2-5 0s5 3 5 3 5-1 5-3-3-3-5 0z"/></svg>';
+            }
+            if (norm.includes('esport') || norm.includes('academia') || norm.includes('fitness')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+            }
+            if (norm.includes('vestu') || norm.includes('roupa') || norm.includes('calcado') || norm.includes('calçado')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8l9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+            }
+            if (norm.includes('saud') || norm.includes('saúde') || norm.includes('farm') || norm.includes('medic') || norm.includes('dent')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+            }
+            if (norm.includes('assin') || norm.includes('stream') || norm.includes('recorr')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>';
+            }
+            if (norm.includes('lazer') || norm.includes('casal') || norm.includes('rest') || norm.includes('viag')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15 8.5 22 9.3 17 14 18.5 21 12 17.5 5.5 21 7 14 2 9.3 9 8.5 12 2"/></svg>';
+            }
+            if (norm.includes('alim') || norm.includes('mercado') || norm.includes('super')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+            }
+            if (norm.includes('transp') || norm.includes('combust') || norm.includes('uber') || norm.includes('carro')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>';
+            }
+            if (norm.includes('educ') || norm.includes('curso') || norm.includes('livr')) {
+                return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
+            }
+            return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
         }
 
         function filterByCard(cardName) {
@@ -7867,105 +7965,240 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 }
             }
 
-            // 4. TABELA DE COMPRAS DA FATURA
+            // 4. TABELA DE COMPRAS DA FATURA (REDESIGN 2026)
             const filteredItemsNoMes = [...itemsNoMes];
             filteredItemsNoMes.sort((a, b) => b.date - a.date);
 
             const countEl = document.getElementById('parcelasTableCount');
             if (countEl) countEl.innerText = `${filteredItemsNoMes.length} lançamento${filteredItemsNoMes.length === 1 ? '' : 's'}`;
 
+            const fullMonthName = (MONTH_NAMES_FULL_BR && MONTH_NAMES_FULL_BR[targetMonth]) || (monthNamesBR && monthNamesBR[targetMonth]) || '';
+            const capMonth = fullMonthName ? fullMonthName.charAt(0).toUpperCase() + fullMonthName.slice(1) : '';
+
+            const faturaBadgeText = document.getElementById('parcelasFaturaBadgeText');
+            if (faturaBadgeText) {
+                faturaBadgeText.textContent = `Fatura ${capMonth}/${targetYear}`;
+            }
+
+            const miniValParc = document.getElementById('faturaMiniValParcelado');
+            if (miniValParc) miniValParc.innerText = fmt(totalParcelado);
+
+            const miniValAvista = document.getElementById('faturaMiniValAvista');
+            if (miniValAvista) miniValAvista.innerText = fmt(totalAvista);
+
+            const miniValRest = document.getElementById('faturaMiniValRestante');
+            if (miniValRest) miniValRest.innerText = fmt(totalRestanteFuturo);
+
             const tbody = document.getElementById('parcelasTableBody');
             tbody.innerHTML = '';
 
             if (filteredItemsNoMes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:2rem;">Nenhum lançamento encontrado para a fatura de ${selectedMonthName}/${targetYear}.</td></tr>`;
+                tbody.innerHTML = `
+                    <tr class="fatura-empty-row">
+                        <td colspan="7" style="text-align:center; color:#8d9bbd; padding:48px 16px; font-size:14px;">
+                            Nenhum lançamento encontrado para a fatura de ${capMonth}/${targetYear}.
+                        </td>
+                    </tr>
+                `;
             } else {
-                filteredItemsNoMes.forEach(item => {
+                const parceladosList = filteredItemsNoMes.filter(i => i.isParcelado && i.total > 1);
+                const avistaList = filteredItemsNoMes.filter(i => !(i.isParcelado && i.total > 1));
+
+                const renderRow = (item) => {
                     const tr = document.createElement('tr');
-                    const isLiquidado = Boolean(item.isLiquidado);
+                    tr.className = 'fatura-grid-row fatura-item-row';
 
-                    let statusBadge = '';
-                    let valorHtml = '';
-                    let actionBtns = '';
+                    const d = String(item.date.getDate()).padStart(2, '0');
+                    const m = String(item.date.getMonth() + 1).padStart(2, '0');
+                    const dateShort = `${d}/${m}`;
+                    const fullDate = item.date.toLocaleDateString('pt-BR');
 
-                    if (item.isPrevisto) {
-                        statusBadge = `<span class="tag-status" style="background:rgba(240, 184, 74, 0.15); color:var(--amber); border:1px solid rgba(240, 184, 74, 0.3);">🔮 Prevista</span>`;
-                        valorHtml = `<span style="color:var(--amber); font-style:italic;">${fmt(item.value)}</span>`;
-                        const safeDescEsc = escapeHtml(item.desc || '').replace(/'/g, "\\'");
-                        const ocorrenciaIdParam = item.ocorrencia_id ? `'${item.ocorrencia_id}'` : "''";
-                        actionBtns = `
-                            <button class="action-btn" title="Confirmar Cobrança Real" onclick="openConfirmarOcorrenciaModal(${ocorrenciaIdParam}, '${safeDescEsc}', 'assinatura_cartao', '${item.date.toISOString().split('T')[0]}', ${item.value})" style="padding:2px 8px; font-size:0.75rem; background:var(--green); color:white; border-radius:6px; border:none; cursor:pointer;">Confirmar</button>
-                            <button class="action-icon-btn" title="Cancelar esta Ocorrência" onclick="cancelScheduleOccurrenceDirect(${ocorrenciaIdParam})">❌</button>
-                        `;
-                        tr.style.background = 'rgba(240, 184, 74, 0.04)';
-                    } else {
-                        statusBadge = `<span class="tag-status tag-open">📅 Fatura ${selectedMonthName}/${targetYear}</span>`;
-                        valorHtml = `<span class="money">${fmt(item.value)}</span>`;
-                        actionBtns = `
-                            <button class="action-icon-btn" title="Editar" onclick="editTransaction('${item.id}')">✏️</button>
-                            <button class="action-icon-btn" title="Excluir" onclick="deleteTransaction('${item.id}')">🗑️</button>
-                        `;
-                    }
+                    const cat = item.category || 'Geral';
+                    const catColor = getCatColor(cat);
+                    const catIconSvg = getCategoryIconSvg(cat);
 
-                    // Formatação da Parcela / Tipo
-                    let parcelaCellHtml = '';
+                    const cardName = item.cartao || 'Cartão';
+                    const cardDotColor = getCardDotColor(cardName);
+
+                    let parcelaHtml = '';
                     let restanteHtml = '';
 
                     if (item.isRecorrente) {
-                        parcelaCellHtml = `<span class="fatura-badge-rec">🔁 ${escapeHtml(item.parcelaExibida || 'Recorrente')}</span>`;
-                        restanteHtml = `<span style="color:var(--muted);">♾️ Contínuo (0,00)</span>`;
-                    } else if (item.isParcelado && item.total > 1) {
-                        const progressPct = item.initAtual && item.total ? Math.min(100, Math.round((item.initAtual / item.total) * 100)) : 0;
-                        const faltam = Math.max(0, item.total - (item.initAtual || 1));
-                        parcelaCellHtml = `
-                            <div>
-                                <span class="fatura-badge-parc">${escapeHtml(item.parcelaExibida || `${item.initAtual}/${item.total}`)}</span>
-                                <div class="fatura-mini-progress"><i style="width:${progressPct}%;"></i></div>
+                        parcelaHtml = `
+                            <div class="fatura-avista-wrap">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                                </svg>
+                                <span class="fatura-avista-text">${escapeHtml(item.parcelaExibida || 'Recorrente')}</span>
                             </div>
                         `;
                         restanteHtml = `
-                            <div style="text-align: right;">
-                                <span style="font-weight:700; color:var(--text);" class="money">${fmt(item.restanteAposEsteMes)}</span>
-                                <div style="font-size:11px; color:var(--muted);">${faltam > 0 ? `restam ${faltam}` : 'última'}</div>
+                            <div class="fatura-quitado-wrap">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 6L9 17l-5-5"/>
+                                </svg>
+                                <span>Quitado</span>
+                                <span style="display:none;" class="money">R$ 0,00</span>
+                            </div>
+                        `;
+                    } else if (item.isParcelado && item.total > 1) {
+                        const initAt = item.initAtual || 1;
+                        const tot = item.total || 1;
+                        const progressPct = Math.min(100, Math.round((initAt / tot) * 100));
+                        const faltam = Math.max(0, tot - initAt);
+
+                        parcelaHtml = `
+                            <div class="fatura-parcela-wrap">
+                                <span class="fatura-parcela-text">${escapeHtml(item.parcelaExibida || `${initAt}/${tot}`)}</span>
+                                <div class="fatura-parcela-bar">
+                                    <i style="width: ${progressPct}%;"></i>
+                                </div>
+                            </div>
+                        `;
+                        restanteHtml = `
+                            <div class="fatura-restante-wrap">
+                                <span class="fatura-restante-val money">${fmt(item.restanteAposEsteMes)}</span>
+                                <span class="fatura-restante-sub">${faltam > 0 ? `restam ${faltam}` : 'última'}</span>
                             </div>
                         `;
                     } else {
-                        // À vista
-                        parcelaCellHtml = `<span class="fatura-badge-avista">⚡ ${escapeHtml(item.parcelaExibida || 'À vista')}</span>`;
+                        parcelaHtml = `
+                            <div class="fatura-avista-wrap">
+                                <svg class="fatura-lightning-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="#fbbf6a" stroke="#fbbf6a" stroke-width="1"/>
+                                </svg>
+                                <span class="fatura-avista-text">À vista</span>
+                            </div>
+                        `;
                         restanteHtml = `
-                            <div style="text-align: right;">
-                                <span style="font-size:11.5px; color:var(--muted);">Quitado</span>
-                                <span style="font-size:11px; color:transparent; position:absolute; width:1px; height:1px; overflow:hidden;">0,00</span>
+                            <div class="fatura-quitado-wrap">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 6L9 17l-5-5"/>
+                                </svg>
+                                <span>Quitado</span>
+                                <span style="display:none;" class="money">R$ 0,00</span>
                             </div>
                         `;
                     }
 
-                    const cardTheme = getCardTheme(item.cartao);
+                    let valHtml = '';
+                    if (item.isPrevisto) {
+                        valHtml = `<span class="money fatura-val-text" style="color:#fbbf6a !important; font-style:italic;">${fmt(item.value)}</span>`;
+                    } else {
+                        valHtml = `<span class="money fatura-val-text">${fmt(item.value)}</span>`;
+                    }
+
+                    let actionsHtml = '';
+                    if (item.isPrevisto) {
+                        const safeDescEsc = escapeHtml(item.desc || '').replace(/'/g, "\\'");
+                        const ocorrenciaIdParam = item.ocorrencia_id ? `'${item.ocorrencia_id}'` : "''";
+                        actionsHtml = `
+                            <div class="fatura-actions-wrap">
+                                <button type="button" class="fatura-action-btn confirm-btn" aria-label="Confirmar ${escapeHtml(item.desc)}" title="Confirmar Cobrança Real" onclick="openConfirmarOcorrenciaModal(${ocorrenciaIdParam}, '${safeDescEsc}', 'assinatura_cartao', '${item.date.toISOString().split('T')[0]}', ${item.value})">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 6L9 17l-5-5"/>
+                                    </svg>
+                                </button>
+                                <button type="button" class="fatura-action-btn delete-btn" aria-label="Cancelar ${escapeHtml(item.desc)}" title="Cancelar esta Ocorrência" onclick="cancelScheduleOccurrenceDirect(${ocorrenciaIdParam})">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18"/>
+                                        <line x1="6" y1="6" x2="18" y2="18"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        actionsHtml = `
+                            <div class="fatura-actions-wrap">
+                                <button type="button" class="fatura-action-btn edit-btn" aria-label="Editar ${escapeHtml(item.desc)}" title="Editar lançamento" onclick="editTransaction('${item.id}')">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 20h9"/>
+                                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                                    </svg>
+                                </button>
+                                <button type="button" class="fatura-action-btn delete-btn" aria-label="Excluir ${escapeHtml(item.desc)}" title="Excluir lançamento" onclick="deleteTransaction('${item.id}')">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="3 6 5 6 21 6"/>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        `;
+                    }
 
                     tr.innerHTML = `
-                        <td class="cell-date" style="font-size:12px; font-weight:600; color:var(--muted);">${item.date.toLocaleDateString('pt-BR')}</td>
-                        <td class="cell-desc">
-                            <div class="fatura-cell-desc">
-                                <span class="fatura-desc-text">${escapeHtml(item.desc)}</span>
-                                <span class="fatura-cat-pill">${escapeHtml(item.category || 'Geral')}</span>
+                        <td class="col-date" title="${fullDate}">${dateShort}</td>
+                        <td class="col-desc">
+                            <div class="fatura-desc-cell-wrap">
+                                <div class="fatura-cat-icon-box" style="background:color-mix(in srgb, ${catColor} 16%, transparent); color:${catColor};">
+                                    ${catIconSvg}
+                                </div>
+                                <div class="fatura-desc-text-group">
+                                    <span class="fatura-item-title" title="${escapeHtml(item.desc)}">${escapeHtml(item.desc)}</span>
+                                    <span class="fatura-item-cat-badge">${escapeHtml(cat)}</span>
+                                </div>
                             </div>
                         </td>
-                        <td class="cell-cartao">
-                            <span class="fatura-card-pill" style="border-left: 3px solid ${cardTheme.border};">${escapeHtml(item.cartao || 'Cartão')}</span>
+                        <td class="col-cartao">
+                            <div class="fatura-card-dot-wrap">
+                                <span class="fatura-card-dot" style="background:${cardDotColor};"></span>
+                                <span class="fatura-card-name" title="${escapeHtml(cardName)}">${escapeHtml(cardName)}</span>
+                            </div>
                         </td>
-                        <td class="cell-status">${statusBadge}</td>
-                        <td class="cell-parcela">${parcelaCellHtml}</td>
-                        <td class="cell-val" style="font-weight:700; color:var(--red); text-align:right;">${valorHtml}</td>
-                        <td class="cell-restante">${restanteHtml}</td>
-                        <td class="cell-actions" style="text-align: center; white-space: nowrap;">${actionBtns}</td>
+                        <td class="col-parcela">${parcelaHtml}</td>
+                        <td class="col-val" style="text-align: right;">${valHtml}</td>
+                        <td class="col-restante" style="text-align: right;">${restanteHtml}</td>
+                        <td class="col-actions" style="text-align: center;">${actionsHtml}</td>
                     `;
-                    tbody.appendChild(tr);
-                });
+                    return tr;
+                };
+
+                if (parceladosList.length > 0) {
+                    const subTotalParc = parceladosList.reduce((acc, i) => acc + (i.value || 0), 0);
+                    const groupTr = document.createElement('tr');
+                    groupTr.className = 'fatura-group-row';
+                    groupTr.innerHTML = `
+                        <td colspan="7">
+                            <div class="fatura-group-inner">
+                                <div class="fatura-group-title-wrap">
+                                    <strong class="fatura-group-title">Parcelados</strong>
+                                    <span class="fatura-group-count">${parceladosList.length} lançamento${parceladosList.length === 1 ? '' : 's'}</span>
+                                </div>
+                                <div class="fatura-group-val money">${fmt(subTotalParc)}</div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(groupTr);
+                    parceladosList.forEach(item => tbody.appendChild(renderRow(item)));
+                }
+
+                if (avistaList.length > 0) {
+                    const subTotalAvista = avistaList.reduce((acc, i) => acc + (i.value || 0), 0);
+                    const groupTr = document.createElement('tr');
+                    groupTr.className = 'fatura-group-row';
+                    groupTr.innerHTML = `
+                        <td colspan="7">
+                            <div class="fatura-group-inner">
+                                <div class="fatura-group-title-wrap">
+                                    <strong class="fatura-group-title">À vista</strong>
+                                    <span class="fatura-group-count">${avistaList.length} lançamento${avistaList.length === 1 ? '' : 's'}</span>
+                                </div>
+                                <div class="fatura-group-val money">${fmt(subTotalAvista)}</div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(groupTr);
+                    avistaList.forEach(item => tbody.appendChild(renderRow(item)));
+                }
             }
 
             const footerEl = document.getElementById('parcelasTableFooter');
             if (footerEl) {
-                footerEl.innerHTML = `Mostrando <b>${filteredItemsNoMes.length}</b> lançamentos • Total da fatura: <b class="money" style="color:var(--red); font-size:13.5px;">${fmt(totalFaturaSelecionada)}</b>`;
+                const totalInMes = (itemsNoMes && itemsNoMes.length) || 0;
+                footerEl.innerHTML = `
+                    <span class="fatura-footer-left">Mostrando ${filteredItemsNoMes.length} de ${totalInMes} lançamentos</span>
+                    <span class="fatura-footer-right">Fatura ${capMonth}/${targetYear}</span>
+                `;
             }
 
             // 5. CRONOGRAMA DE QUITAÇÃO DE PARCELAMENTOS

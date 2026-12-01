@@ -4381,6 +4381,17 @@
         body.light-theme .nav-tabs .tab-btn:hover {
             background: rgba(15, 23, 42, 0.05);
         }
+        #appView > header.no-month .month {
+            display: none !important;
+        }
+        #appView > header.no-month .header-actions {
+            margin-left: auto;
+        }
+        @media (max-width: 768px) {
+            #appView > header.no-month {
+                grid-template-areas: "brand actions" !important;
+            }
+        }
         @media (max-width: 1100px) and (min-width: 769px) {
             #appView > header {
                 flex-wrap: wrap;
@@ -4410,8 +4421,8 @@
         .an-grid-2col {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1.25rem;
-            margin-bottom: 1.5rem;
+            gap: 1rem;
+            margin-bottom: 1rem;
         }
         @media (max-width: 900px) {
             .an-grid-2col {
@@ -4484,39 +4495,55 @@
         .forecast-kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 1.25rem;
+            gap: 10px;
+            margin-bottom: 0.9rem;
         }
         .forecast-kpi-card {
             background: var(--bg);
             border: 1px solid var(--line);
             border-radius: 12px;
-            padding: 12px 16px;
+            padding: 10px 14px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
         .forecast-kpi-card .f-title {
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
             color: var(--muted);
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
         .forecast-kpi-card .f-val {
-            font-size: 1.25rem;
+            font-size: 1.2rem;
             font-weight: 800;
             letter-spacing: -0.02em;
         }
         .forecast-kpi-card .f-sub {
             font-size: 11px;
             color: var(--muted);
-            margin-top: 4px;
+            margin-top: 3px;
+        }
+        .forecast-month-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.15rem;
+        }
+        @media (max-width: 900px) {
+            .forecast-month-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 560px) {
+            .forecast-month-grid {
+                grid-template-columns: 1fr;
+            }
         }
         .forecast-month-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 1rem 1.1rem;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
             box-shadow: var(--shadow-xs);
             cursor: pointer;
             transition: all 0.15s ease;
@@ -4541,10 +4568,147 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 14px 18px;
-    margin-bottom: 16px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
     position: relative;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+/* ==========================================================
+   CARDS COMPACTOS E TOOLBAR 1 LINHA (INVESTIMENTOS / ANÁLISE)
+   ========================================================== */
+.compact-kpis {
+    gap: 12px;
+}
+.compact-kpis .kpi-card {
+    padding: 12px 15px;
+    border-radius: 12px;
+}
+.compact-kpis .kpi-title {
+    font-size: 0.72rem;
+    margin-bottom: 0.28rem;
+}
+.compact-kpis .kpi-value {
+    font-size: 1.38rem;
+}
+.compact-kpis .kpi-details {
+    margin-top: 0.55rem;
+    padding-top: 0.5rem;
+}
+.invest-kpi-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+    .invest-kpi-row {
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    }
+}
+
+.invest-filter-bar {
+    padding: 10px 14px;
+}
+.invest-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.invest-filter-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.invest-filter-selects .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.invest-filter-selects .filter-group label {
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.invest-filter-selects select {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    font-size: 0.82rem;
+    max-width: 210px;
+}
+.invest-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    min-width: 0;
+}
+.invest-filter-actions input[type="text"] {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    width: 175px;
+    min-width: 120px;
+    margin: 0;
+}
+.invest-filter-actions .reset-btn {
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+.invest-add-cta {
+    background: var(--violet);
+    color: #fff;
+    border: 0;
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter 0.15s ease;
+}
+.invest-add-cta:hover {
+    filter: brightness(1.08);
+}
+@media (max-width: 768px) {
+    .invest-filter-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .invest-filter-selects {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .invest-filter-selects .filter-group {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+    }
+    .invest-filter-selects select {
+        max-width: 100%;
+        width: 100%;
+    }
+    .invest-filter-actions {
+        margin-left: 0;
+        width: 100%;
+        flex-wrap: wrap;
+    }
+    .invest-filter-actions input[type="text"] {
+        flex: 1 1 130px;
+        width: auto;
+    }
+    .invest-add-cta {
+        width: 100%;
+        justify-content: center;
+        min-height: 40px;
+    }
 }
 .smart-insights-header {
     display: flex;

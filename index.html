@@ -388,24 +388,24 @@
             <!-- ABA: ANÁLISE INTELIGENTE DE GASTOS (ETAPA 2) -->
             <div id="tab-analise" class="tab-content">
                 <!-- CABEÇALHO DA ANÁLISE E SELETOR DE MÊS -->
-                <div class="chart-card" style="margin-bottom: 1.25rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div class="chart-card" style="padding: 14px 18px; margin-bottom: 14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
                         <div>
-                            <h2 class="chart-title" style="font-size: 1.25rem; margin-bottom: 0.25rem; display:flex; align-items:center; gap:0.5rem;">
+                            <h2 class="chart-title" style="font-size: 1.15rem; margin-bottom: 0.15rem; display:flex; align-items:center; gap:0.45rem;">
                                 <span>📊</span> Análise Inteligente de Gastos
                             </h2>
-                            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Visão prática e objetiva das suas finanças e principais saídas.</p>
+                            <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">Visão prática e objetiva das suas finanças e principais saídas.</p>
                         </div>
-                        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-                            <label for="an_mes" style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Mês em Análise:</label>
-                            <select id="an_mes" class="input-field" style="max-width: 220px; padding: 0.45rem 0.75rem; font-weight: 700; margin: 0;" onchange="onAnalisePeriodChange()"></select>
-                            <button type="button" class="reset-btn" onclick="resetAnaliseFilters()" style="padding:0.45rem 0.8rem; font-size:0.85rem;">🔄 Atualizar</button>
+                        <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+                            <label for="an_mes" style="font-weight:600; font-size:0.82rem; color:var(--text-muted);">Mês em Análise:</label>
+                            <select id="an_mes" class="input-field" style="min-width: 230px; max-width: 300px; width: auto; padding: 0.42rem 0.7rem; font-weight: 700; margin: 0;" onchange="onAnalisePeriodChange()"></select>
+                            <button type="button" class="reset-btn" onclick="resetAnaliseFilters()" style="padding:0.42rem 0.75rem; font-size:0.82rem;">🔄 Atualizar</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- CARDS DE RESUMO E COMPARATIVO DIRETO COM O MÊS ANTERIOR -->
-                <div class="kpi-container" style="margin-bottom: 1.25rem;">
+                <div class="kpi-container compact-kpis" style="margin-bottom: 14px;">
                     <div class="kpi-card" style="border-left: 4px solid var(--danger);">
                         <div>
                             <div class="kpi-title">Total de Gastos no Mês</div>
@@ -474,7 +474,7 @@
                             <span id="an-cat-count-badge" class="tag-status" style="font-size: 0.72rem; background: var(--panel2); color: var(--text-muted);">0 categorias</span>
                         </div>
 
-                        <div style="position: relative; max-width: 260px; max-height: 260px; height: 260px; margin: 0 auto 1.25rem auto;">
+                        <div style="position: relative; max-width: 220px; max-height: 220px; height: 220px; margin: 0 auto 1rem auto;">
                             <canvas id="anDonutChart"></canvas>
                         </div>
 
@@ -844,9 +844,9 @@
 
             <!-- ABA 3: PREVISÃO FINANCEIRA 2.0 (MODERNIZADA & PRÁTICA) -->
             <div id="tab-previsao" class="tab-content">
-                <div class="chart-card nl-card" style="margin-bottom: 1.5rem; padding: 22px 24px;">
+                <div class="chart-card nl-card" style="margin-bottom: 1rem; padding: 16px 20px;">
                     <!-- Topo: Título, Subtítulo, Horizonte e Botão Simulador -->
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.9rem;">
                         <div>
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <span style="font-size:1.4rem;">🔮</span>
@@ -934,18 +934,17 @@
                     </div>
 
                     <!-- Gráfico Otimizado & Compacto -->
-                    <div style="width: 100%; height: 210px; position: relative; margin-bottom: 1.25rem;">
+                    <div style="width: 100%; height: 195px; position: relative; margin-bottom: 0.9rem;">
                         <canvas id="forecastChart"></canvas>
                     </div>
 
                     <!-- Subtítulo de Orientação dos Cards -->
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-                        <span style="font-size:12.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Competências no Horizonte (Clique para detalhar)</span>
-                        <span style="font-size:12px; color:var(--muted);">💡 Selecione um mês para ver compras e parcelas</span>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                        <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">Competências no Horizonte (Clique para detalhar)</span>
                     </div>
 
                     <!-- Grid de Cards Mensais -->
-                    <div id="forecastMonthGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem;">
+                    <div id="forecastMonthGrid" class="forecast-month-grid">
                         <!-- Preenchido dinamicamente -->
                     </div>
 
@@ -1002,14 +1001,45 @@
                 </div>
             </div>
             <div id="tab-investimentos" class="tab-content">
-                <!-- FORMULÁRIO DEDICADO DE INVESTIMENTOS (MODERNIZADO) -->
-                <div class="chart-card nl-card" style="margin-bottom: 1.5rem; padding: 20px 24px;">
+                <!-- BARRA DE FILTROS AVANÇADOS + AÇÃO RÁPIDA (1 LINHA) -->
+                <div class="filter-bar invest-filter-bar" style="margin-bottom: 1rem;">
+                    <div class="invest-filter-row">
+                        <div class="invest-filter-selects">
+                            <div class="filter-group">
+                                <label for="investPeriodSelector">Período:</label>
+                                <select id="investPeriodSelector" class="reset-btn" onchange="renderInvestmentsTab()">
+                                    <option value="all">Todo o Histórico</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="investCatSelector">Categoria:</label>
+                                <select id="investCatSelector" class="reset-btn" onchange="onInvestCategoryChange()">
+                                    <option value="todos">Todas as Categorias</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="investTypeSelector">Subcategoria:</label>
+                                <select id="investTypeSelector" class="reset-btn" onchange="renderInvestmentsTab()">
+                                    <option value="todos">Todas as Subcategorias</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="invest-filter-actions">
+                            <input type="text" id="investSearchInput" aria-label="Buscar investimentos por código ou descrição" class="input-field" placeholder="🔍 Buscar ativo..." oninput="renderInvestmentsTab()">
+                            <button type="button" class="reset-btn" onclick="resetInvestFilters()" aria-label="Limpar Filtros" title="Limpar Filtros">Limpar</button>
+                            <button type="button" id="btnToggleInvestForm" class="nl-btn invest-add-cta" onclick="toggleInvestForm()" aria-expanded="false" aria-controls="investFormCard">+ Novo Aporte</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORMULÁRIO DEDICADO DE INVESTIMENTOS (RETRÁTIL) -->
+                <div id="investFormCard" class="chart-card nl-card" style="display: none; margin-bottom: 1rem; padding: 16px 20px;">
                     <div class="nl-header">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-size: 1.3rem;">💼</span>
-                            <h2 class="chart-title" id="investFormTitle" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text);">Lançar Novo Aporte / Investimento</h2>
+                            <span style="font-size: 1.2rem;">💼</span>
+                            <h2 class="chart-title" id="investFormTitle" style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text);">Lançar Novo Aporte / Investimento</h2>
                         </div>
-                        <button type="button" class="nl-x" id="btnFecharInvestEdit" style="display: none;" onclick="cancelInvestEdit()" title="Cancelar edição" aria-label="Cancelar edição">✕</button>
+                        <button type="button" class="nl-x" id="btnFecharInvestEdit" onclick="toggleInvestForm(false)" title="Fechar formulário" aria-label="Fechar formulário">✕</button>
                     </div>
 
                     <form id="investForm" class="nl-form" data-tipo="Investimento" onsubmit="addOrUpdateInvestment(event)">
@@ -1080,45 +1110,15 @@
                         <div class="nl-mf">
                             <span class="nl-kbd">Dica: pressione <kbd style="background: var(--field); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); font-size: 11px;">Ctrl</kbd> + <kbd style="background: var(--field); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); font-size: 11px;">Enter</kbd> para salvar rápido</span>
                             <div style="display: flex; gap: 8px; align-items: center;">
-                                <button type="button" id="btnCancelarInvestEdit" class="nl-btn ghost" style="display: none;" onclick="cancelInvestEdit()">Cancelar</button>
-                                <button type="submit" id="btnSalvarInvest" class="nl-btn" style="background: var(--violet); color: #fff; border: 0; padding: 10px 22px; font-weight: 700; border-radius: 10px; cursor: pointer; transition: filter 0.15s ease;">Salvar Aporte</button>
+                                <button type="button" id="btnCancelarInvestEdit" class="nl-btn ghost" style="display: none;" onclick="toggleInvestForm(false)">Cancelar</button>
+                                <button type="submit" id="btnSalvarInvest" class="nl-btn" style="background: var(--violet); color: #fff; border: 0; padding: 9px 20px; font-weight: 700; border-radius: 10px; cursor: pointer; transition: filter 0.15s ease;">Salvar Aporte</button>
                             </div>
                         </div>
                     </form>
                 </div>
 
-                <!-- BARRA DE FILTROS AVANÇADOS -->
-                <div class="filter-bar">
-                    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between;">
-                        <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; flex:1 1 100%; min-width:0;">
-                            <div class="filter-group">
-                                <label for="investPeriodSelector" style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Período:</label>
-                                <select id="investPeriodSelector" class="reset-btn" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text-main); padding:0.45rem 0.75rem; border-radius:var(--radius-md); font-size:0.85rem;" onchange="renderInvestmentsTab()">
-                                    <option value="all">Todo o Histórico</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="investCatSelector" style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Categoria:</label>
-                                <select id="investCatSelector" class="reset-btn" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text-main); padding:0.45rem 0.75rem; border-radius:var(--radius-md); font-size:0.85rem;" onchange="onInvestCategoryChange()">
-                                    <option value="todos">Todas as Categorias</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="investTypeSelector" style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Subcategoria:</label>
-                                <select id="investTypeSelector" class="reset-btn" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text-main); padding:0.45rem 0.75rem; border-radius:var(--radius-md); font-size:0.85rem;" onchange="renderInvestmentsTab()">
-                                    <option value="todos">Todas as Subcategorias</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem; flex: 1 1 200px; justify-content: flex-end; min-width: 0;">
-                            <input type="text" id="investSearchInput" aria-label="Buscar investimentos por código ou descrição" class="input-field" placeholder="🔍 Buscar por descrição..." style="padding:0.45rem 0.75rem; font-size:0.85rem; flex:1; min-width:120px; max-width:240px; margin:0;" oninput="renderInvestmentsTab()">
-                            <button type="button" class="reset-btn" onclick="resetInvestFilters()" aria-label="Limpar Filtros" title="Limpar Filtros" style="padding:0.45rem 0.75rem; font-size:0.85rem; white-space:nowrap;">Limpar</button>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- KPIS PRINCIPAIS -->
-                <div class="kpi-container" style="margin-bottom:1.5rem;">
+                <div class="kpi-container compact-kpis invest-kpi-row" style="margin-bottom: 1rem;">
                     <div class="kpi-card" style="border-left: 4px solid var(--invest);">
                         <div>
                             <div class="kpi-title">Total Aportado (Filtro)</div>
@@ -5077,13 +5077,9 @@
             updateBottomNavActive(tabId);
             closeMobileMoreSheet();
 
-            const filterContainerEl = document.getElementById('filterContainer');
-            if (filterContainerEl) {
-                if (tabId === 'resumo') {
-                    filterContainerEl.style.visibility = 'visible';
-                } else {
-                    filterContainerEl.style.visibility = 'hidden';
-                }
+            const appHeaderEl = document.querySelector('#appView > header');
+            if (appHeaderEl) {
+                appHeaderEl.classList.toggle('no-month', tabId !== 'resumo');
             }
 
             if (updateUrl && currentUser) {
@@ -5679,13 +5675,35 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 btn.innerText = editId ? 'Atualizar Aporte' : 'Salvar Aporte';
             } else {
                 showToast(editId ? 'Aporte atualizado com sucesso!' : 'Aporte lançado com sucesso!', 'success');
-                cancelInvestEdit();
+                cancelInvestEdit(true);
                 await manualSync();
                 renderInvestmentsTab();
             }
         }
 
-        function cancelInvestEdit() {
+        function toggleInvestForm(forceOpen) {
+            const card = document.getElementById('investFormCard');
+            const toggleBtn = document.getElementById('btnToggleInvestForm');
+            if (!card) return;
+            const currentlyOpen = card.style.display !== 'none';
+            const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
+            if (!nextOpen) {
+                cancelInvestEdit();
+                card.style.display = 'none';
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+                return;
+            }
+            card.style.display = '';
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+            const invDataEl = document.getElementById('inv_data');
+            if (invDataEl && !invDataEl.value) invDataEl.value = formatLocalDateInput();
+            populateInvestFormDropdowns();
+            if (typeof forceOpen !== 'boolean') {
+                setTimeout(() => { document.getElementById('inv_valor')?.focus(); }, 40);
+            }
+        }
+
+        function cancelInvestEdit(closePanel = false) {
             document.getElementById('edit_inv_id').value = '';
             document.getElementById('inv_descricao').value = '';
             document.getElementById('inv_valor').value = '';
@@ -5703,8 +5721,12 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
             const cancelBtn = document.getElementById('btnCancelarInvestEdit');
             if (cancelBtn) cancelBtn.style.display = 'none';
-            const closeBtn = document.getElementById('btnFecharInvestEdit');
-            if (closeBtn) closeBtn.style.display = 'none';
+            if (closePanel) {
+                const card = document.getElementById('investFormCard');
+                if (card) card.style.display = 'none';
+                const toggleBtn = document.getElementById('btnToggleInvestForm');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+            }
         }
 
         function editTransaction(id) {
@@ -5713,6 +5735,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
             if (item.type === 'INVESTIMENTO' || item.rawTipo === 'Investimento') {
                 switchTab('investimentos');
+                toggleInvestForm(true);
 
                 document.getElementById('edit_inv_id').value = item.id;
                 document.getElementById('inv_data').value = item.rawDate;

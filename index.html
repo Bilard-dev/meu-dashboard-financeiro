@@ -308,9 +308,13 @@
                     <span id="kpi-dinheiro-vivo" style="position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; overflow:hidden;"></span>
                 </div>
 
-                <!-- 3. LANÇAMENTOS (EXTRATO INTEGRADO) -->
+                <!-- 3. LANÇAMENTOS (EXTRATO INTEGRADO + PAINEL LATERAL ÚTIL) -->
                 <div class="tools hh">
-                    <h2>Lançamentos</h2>
+                    <div class="extrato-tools-left">
+                        <h2>Lançamentos</h2>
+                        <span class="extrato-summary-pill" id="extratoCountPill">0 lançamentos</span>
+                        <span class="extrato-summary-pill total" id="extratoTotalPill">Total: <span class="money">R$ 0,00</span></span>
+                    </div>
                     <div class="chips" id="extratoChips">
                         <button type="button" class="chip on" data-f="ALL" onclick="setExtratoFilter('ALL', this)">Todos</button>
                         <button type="button" class="chip" data-f="CARTAO" onclick="setExtratoFilter('CARTAO', this)">Cartão</button>
@@ -326,16 +330,27 @@
                         <option value="PIX">PIX</option>
                         <option value="INVESTIMENTO">Investimentos</option>
                     </select>
+                    <select id="extratoCategoryFilter" class="extrato-cat-select" aria-label="Filtrar por categoria" onchange="applyExtratoFilters()">
+                        <option value="ALL">Categoria: Todas</option>
+                    </select>
                     <label class="search search-wrap">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" fill="none"/><path d="M20 20l-3.5-3.5"/></svg>
                         <input type="text" id="searchInput" placeholder="Buscar descrição ou tag…" oninput="applyExtratoFilters()">
                     </label>
                 </div>
 
-                <div class="list">
-                    <table class="tx-table">
-                        <tbody id="resumoExtratoTableBody"></tbody>
-                    </table>
+                <button type="button" id="mobileExtratoInsightsToggle" class="mobile-extrato-insights-btn" aria-expanded="false" onclick="toggleMobileExtratoSidePanel()">
+                    <span>📊 Categorias e maiores gastos</span>
+                    <span class="mobile-extrato-toggle-arrow" id="mobileExtratoInsightsArrow">▾</span>
+                </button>
+
+                <div class="extrato-split">
+                    <div class="list extrato-main-list">
+                        <table class="tx-table">
+                            <tbody id="resumoExtratoTableBody"></tbody>
+                        </table>
+                    </div>
+                    <aside id="extratoSidePanel" class="extrato-side-panel" aria-label="Onde mais gastou e maiores gastos do mês"></aside>
                 </div>
 
                 <!-- Seção colapsada/preservada para métricas analíticas e compatibilidade total de testes -->
@@ -2468,6 +2483,11 @@
         } from './src/domain/subscriptions/subscriptionEngine.js';
 
         import {
+            calculateExtratoFilterSummary,
+            calculateExtratoSideInsights
+        } from './src/domain/analytics/extratoSummary.js';
+
+        import {
             fetchSubscriptions,
             createSubscription,
             updateSubscription,
@@ -2557,6 +2577,8 @@
         window.validateSettlementPayload = validateSettlementPayload;
         window.creditSettlementAvailable = true;
         window.getPendingSubscriptionsForMonth = getPendingSubscriptionsForMonth;
+        window.calculateExtratoFilterSummary = calculateExtratoFilterSummary;
+        window.calculateExtratoSideInsights = calculateExtratoSideInsights;
         window.fetchSubscriptions = fetchSubscriptions;
         window.createSubscription = createSubscription;
         window.updateSubscription = updateSubscription;
@@ -7069,6 +7091,18 @@ async function addOrUpdateTransaction(e, isBatch = false) {
         }
 
 
+        let isMobileExtratoPanelOpen = false;
+
+        function toggleMobileExtratoSidePanel() {
+            isMobileExtratoPanelOpen = !isMobileExtratoPanelOpen;
+            const panel = document.getElementById('extratoSidePanel');
+            const btn = document.getElementById('mobileExtratoInsightsToggle');
+            const arrow = document.getElementById('mobileExtratoInsightsArrow');
+            if (panel) panel.classList.toggle('is-mobile-open', isMobileExtratoPanelOpen);
+            if (btn) btn.setAttribute('aria-expanded', isMobileExtratoPanelOpen ? 'true' : 'false');
+            if (arrow) arrow.textContent = isMobileExtratoPanelOpen ? '▴' : '▾';
+        }
+
         function setExtratoFilter(filterType, btnEl) {
             currentExtratoChipFilter = filterType;
             document.querySelectorAll('#extratoChips button').forEach(b => {
@@ -7077,10 +7111,228 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             applyExtratoFilters();
         }
 
+        function setExtratoCategoryFilter(catName) {
+            const catEl = document.getElementById('extratoCategoryFilter');
+            if (!catEl) return;
+
+            const normTarget = normalizeCatalogName(catName);
+            const normCurrent = normalizeCatalogName(catEl.value);
+
+            if (!catName || catName === 'ALL' || (normTarget && normTarget === normCurrent)) {
+                catEl.value = 'ALL';
+            } else {
+                const matchOpt = Array.from(catEl.options).find(o => normalizeCatalogName(o.value) === normTarget);
+                if (matchOpt) {
+                    catEl.value = matchOpt.value;
+                } else {
+                    const opt = document.createElement('option');
+                    opt.value = catName;
+                    opt.textContent = `Categoria: ${catName}`;
+                    catEl.appendChild(opt);
+                    catEl.value = catName;
+                }
+                if (currentExtratoChipFilter === 'RECEITA' || currentExtratoChipFilter === 'INVESTIMENTO') {
+                    currentExtratoChipFilter = 'ALL';
+                    document.querySelectorAll('#extratoChips button').forEach(b => {
+                        b.classList.toggle('on', b.dataset.f === 'ALL');
+                    });
+                }
+            }
+            applyExtratoFilters();
+        }
+
+        function setupExtratoCategoryFilter(periodEvents) {
+            const catEl = document.getElementById('extratoCategoryFilter');
+            if (!catEl) return;
+            const prevVal = catEl.value || 'ALL';
+            const catSet = new Set();
+            (periodEvents || []).forEach(ev => {
+                if (ev && ev.category) catSet.add(ev.category);
+            });
+            if (prevVal && prevVal !== 'ALL') catSet.add(prevVal);
+
+            const sortedCats = Array.from(catSet).sort((a, b) => a.localeCompare(b));
+            catEl.innerHTML = '<option value="ALL">Categoria: Todas</option>';
+            sortedCats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = `Categoria: ${c}`;
+                catEl.appendChild(opt);
+            });
+            if (prevVal && (prevVal === 'ALL' || sortedCats.includes(prevVal))) {
+                catEl.value = prevVal;
+            }
+        }
+
+        function focusTransactionInExtrato(txId) {
+            if (!txId) return;
+            let row = document.querySelector(`#resumoExtratoTableBody tr.tx-row[data-id="${CSS.escape(String(txId))}"]`);
+            if (!row) {
+                const catEl = document.getElementById('extratoCategoryFilter');
+                const searchEl = document.getElementById('searchInput');
+                if (catEl) catEl.value = 'ALL';
+                if (searchEl) searchEl.value = '';
+                currentExtratoChipFilter = 'ALL';
+                document.querySelectorAll('#extratoChips button').forEach(b => b.classList.toggle('on', b.dataset.f === 'ALL'));
+                applyExtratoFilters();
+                row = document.querySelector(`#resumoExtratoTableBody tr.tx-row[data-id="${CSS.escape(String(txId))}"]`);
+            }
+            if (row) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                row.classList.remove('tx-highlight');
+                void row.offsetWidth;
+                row.classList.add('tx-highlight');
+                setTimeout(() => row.classList.remove('tx-highlight'), 1500);
+            }
+        }
+
+        function renderExtratoSidePanel(selectedYm, activeCatFilter = 'ALL') {
+            const panelEl = document.getElementById('extratoSidePanel');
+            if (!panelEl) return;
+
+            let periodExpenses = buildFinancialEvents(globalData, globalCreditSettlements, {
+                selectedYm,
+                typeFilter: 'DESPESA'
+            });
+            if (currentExtratoChipFilter === 'CARTAO') {
+                periodExpenses = periodExpenses.filter(item => item.pagamento === 'Cartão de Crédito' || Boolean(item.cartao));
+            } else if (currentExtratoChipFilter === 'PIX') {
+                periodExpenses = periodExpenses.filter(item => (item.pagamento || '').toUpperCase() === 'PIX');
+            }
+
+            let monthItemsForSubs = [];
+            if (selectedYm && selectedYm !== 'all' && typeof calculateInvoiceSummary === 'function') {
+                const invItems = calculateInvoiceSummary(selectedYm, globalData, globalCreditSettlements, null, globalSubscriptions).itemsNoMes || [];
+                const [tY, tM] = selectedYm.split('-').map(Number);
+                const nonCard = (globalData || []).filter(d =>
+                    d && d.type === 'DESPESA' && d.pagamento !== 'Cartão de Crédito' && !d.cartao &&
+                    d.year === tY && d.month === tM
+                );
+                monthItemsForSubs = [...invItems, ...nonCard];
+            }
+
+            const insights = window.calculateExtratoSideInsights
+                ? window.calculateExtratoSideInsights({
+                    selectedYm,
+                    expenses: periodExpenses,
+                    subscriptions: window.subscriptionsAvailable ? globalSubscriptions : [],
+                    monthItemsForSubs,
+                    budgets: userBudgets || {}
+                })
+                : { totalExpenses: 0, topCategories: [], topExpenses: [], pendingSubscriptions: { count: 0, dueCount: 0, total: 0 } };
+
+            const normActiveCat = activeCatFilter && activeCatFilter !== 'ALL' ? normalizeCatalogName(activeCatFilter) : '';
+
+            const catsHtml = insights.topCategories.length === 0
+                ? '<div class="extrato-side-empty">Nenhuma despesa registrada neste período.</div>'
+                : insights.topCategories.map(cat => {
+                    const color = getCatColor(cat.category);
+                    const isActive = normActiveCat && cat.normCategory === normActiveCat;
+                    const barPct = cat.budgetLimit
+                        ? Math.min(100, Math.max(0, cat.pctOfBudget || 0))
+                        : Math.min(100, Math.max(4, cat.pctOfMax || 0));
+                    const barColor = cat.budgetStatus === 'over'
+                        ? 'var(--red)'
+                        : cat.budgetStatus === 'warn'
+                            ? 'var(--amber)'
+                            : cat.budgetStatus === 'ok'
+                                ? 'var(--green)'
+                                : color;
+                    const rightSub = cat.budgetLimit
+                        ? `<span class="extrato-side-pct">de ${fmt(cat.budgetLimit)}</span>`
+                        : `<span class="extrato-side-pct">${cat.pctOfTotal.toFixed(0)}%</span>`;
+
+                    return `
+                        <button type="button" class="extrato-side-cat-row ${isActive ? 'active' : ''}" onclick="setExtratoCategoryFilter('${escapeHtml(cat.category)}')" title="Filtrar lançamentos de ${escapeHtml(cat.category)}">
+                            <div class="extrato-side-cat-top">
+                                <span class="extrato-side-cat-name">
+                                    <span class="extrato-side-swatch" style="background:${color};"></span>
+                                    <span>${escapeHtml(cat.category)}</span>
+                                </span>
+                                <span class="extrato-side-cat-val money">${fmt(cat.total)} ${rightSub}</span>
+                            </div>
+                            <div class="extrato-side-bar-bg">
+                                <div class="extrato-side-bar-fill" style="width:${barPct.toFixed(1)}%; background:${barColor};"></div>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+            const topExpHtml = insights.topExpenses.length === 0
+                ? '<div class="extrato-side-empty">Sem gastos no período selecionado.</div>'
+                : insights.topExpenses.map((exp, idx) => {
+                    const color = getCatColor(exp.category);
+                    const dateShort = exp.rawDate && exp.rawDate.length >= 10
+                        ? `${exp.rawDate.slice(8, 10)}/${exp.rawDate.slice(5, 7)}`
+                        : '';
+                    const payShort = exp.pagamento === 'Cartão de Crédito' || exp.cartao
+                        ? (exp.cartao || 'Cartão')
+                        : (exp.pagamento || 'PIX');
+
+                    return `
+                        <button type="button" class="extrato-top-exp-row" onclick="focusTransactionInExtrato('${escapeHtml(exp.id)}')" title="Localizar lançamento na lista">
+                            <span class="extrato-top-exp-rank" style="background:${color}22; color:${color};">${idx + 1}</span>
+                            <span class="extrato-top-exp-info">
+                                <span class="extrato-top-exp-title">${escapeHtml(exp.desc)}</span>
+                                <span class="extrato-top-exp-meta">${dateShort ? dateShort + ' · ' : ''}${escapeHtml(payShort)} · ${escapeHtml(exp.category)}</span>
+                            </span>
+                            <span class="extrato-top-exp-val money">${fmt(exp.value)}</span>
+                        </button>
+                    `;
+                }).join('');
+
+            const subsNoticeHtml = insights.pendingSubscriptions.count > 0
+                ? `
+                    <div class="extrato-side-subs-strip">
+                        <span class="extrato-side-subs-text">
+                            <b>${insights.pendingSubscriptions.count} assinatura${insights.pendingSubscriptions.count === 1 ? '' : 's'}</b> a cair (<span class="money">${fmt(insights.pendingSubscriptions.total)}</span>)
+                        </span>
+                        <button type="button" class="extrato-side-subs-btn" onclick="switchTab('parcelas')">Ver na fatura ›</button>
+                    </div>
+                `
+                : '';
+
+            panelEl.innerHTML = `
+                <div class="extrato-side-card">
+                    <div class="extrato-side-card-head">
+                        <h3 class="extrato-side-title">Onde mais gastou</h3>
+                        ${normActiveCat
+                            ? `<button type="button" class="extrato-side-clear-btn" onclick="setExtratoCategoryFilter('ALL')">✕ Limpar filtro</button>`
+                            : '<span class="extrato-side-hint">Clique para filtrar</span>'}
+                    </div>
+                    <div class="extrato-side-cat-list">${catsHtml}</div>
+                </div>
+                <div class="extrato-side-card">
+                    <div class="extrato-side-card-head">
+                        <h3 class="extrato-side-title">${selectedYm === 'all' ? 'Maiores gastos' : 'Maiores gastos do mês'}</h3>
+                        <span class="extrato-side-hint">Top 3</span>
+                    </div>
+                    <div class="extrato-top-exp-list">${topExpHtml}</div>
+                    ${subsNoticeHtml}
+                </div>
+            `;
+
+            const mobileBtn = document.getElementById('mobileExtratoInsightsToggle');
+            if (mobileBtn) {
+                const labelSpan = mobileBtn.querySelector('span:first-child');
+                if (labelSpan) {
+                    const catSuffix = normActiveCat ? ` (${activeCatFilter})` : '';
+                    const subSuffix = insights.pendingSubscriptions.count > 0 ? ` · ${insights.pendingSubscriptions.count} pendente${insights.pendingSubscriptions.count === 1 ? '' : 's'}` : '';
+                    labelSpan.textContent = `📊 Categorias e maiores gastos${catSuffix}${subSuffix}`;
+                }
+            }
+        }
 
         function applyExtratoFilters() {
             const selectedYm = document.getElementById('monthSelector')?.value || 'all';
             const searchText = (document.getElementById('searchInput')?.value || '').trim();
+
+            const allInPeriod = buildFinancialEvents(globalData, globalCreditSettlements, {
+                selectedYm,
+                typeFilter: 'ALL'
+            });
+            setupExtratoCategoryFilter(allInPeriod);
+            const catFilter = document.getElementById('extratoCategoryFilter')?.value || 'ALL';
 
             let typeFilter = 'ALL';
             if (currentExtratoChipFilter === 'RECEITA') typeFilter = 'RECEITA';
@@ -7098,8 +7350,31 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 filtered = filtered.filter(item => (item.pagamento || '').toUpperCase() === 'PIX');
             }
 
+            if (catFilter && catFilter !== 'ALL') {
+                const normCat = normalizeCatalogName(catFilter);
+                filtered = filtered.filter(item => normalizeCatalogName(item.category || 'Geral') === normCat);
+            }
+
+            const filterStats = window.calculateExtratoFilterSummary
+                ? window.calculateExtratoFilterSummary(filtered)
+                : { count: filtered.length, netTotal: 0 };
+
+            const countPill = document.getElementById('extratoCountPill');
+            if (countPill) {
+                countPill.textContent = `${filterStats.count} lançamento${filterStats.count === 1 ? '' : 's'}`;
+            }
+
+            const totalPill = document.getElementById('extratoTotalPill');
+            if (totalPill) {
+                const absTotal = Math.abs(filterStats.netTotal);
+                const sign = filterStats.netTotal > 0 ? '+ ' : filterStats.netTotal < 0 ? '− ' : '';
+                const cls = filterStats.netTotal > 0 ? 'green' : filterStats.netTotal < 0 ? 'red' : '';
+                totalPill.innerHTML = `Total: <span class="money ${cls}">${sign}${fmt(absTotal)}</span>`;
+            }
+
             setFilteredExtratoData(filtered);
             renderResumoExtrato(getFilteredExtratoData());
+            renderExtratoSidePanel(selectedYm, catFilter);
         }
 
         function renderReceitasDetalhes(receitasArr) {
@@ -7212,7 +7487,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             });
 
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="empty">Nenhum lançamento encontrado. Ajuste o filtro ou toque em "+ Novo Registro".</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">Nenhum lançamento encontrado. Ajuste o filtro ou toque em "+ Novo Registro".</td></tr>';
                 return;
             }
 
@@ -7237,9 +7512,9 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 const dayTr = document.createElement('tr');
                 dayTr.className = 'day-header-row';
                 dayTr.innerHTML = `
-                    <td colspan="4" class="day-header-cell">
+                    <td colspan="6" class="day-header-cell">
                         <div class="day-banner">
-                            <span class="day-label">${fmtExtratoDay(dateKey)}</span>
+                            <span class="day-label">${fmtExtratoDay(dateKey)} <span class="day-count-badge">• ${items.length} ${items.length === 1 ? 'item' : 'itens'}</span></span>
                             <span class="day-net money ${netDay >= 0 ? 'green' : 'red'}">${netDay < 0 ? '−' : '+'} ${fmt(Math.abs(netDay))}</span>
                         </div>
                     </td>
@@ -7254,28 +7529,55 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
                     const isEntrada = item.type === 'RECEITA';
                     const isAporte = item.type === 'INVESTIMENTO';
-                    const catColor = getCatColor(item.category);
-                    const catAbbr = getCatAbbr(item.category);
+                    const catName = item.category || 'Geral';
+                    const catColor = getCatColor(catName);
+                    const catAbbr = getCatAbbr(catName);
+
+                    const isCredit = item.pagamento === 'Cartão de Crédito' || Boolean(item.cartao);
+                    const isPix = !isCredit && (item.pagamento || '').toUpperCase() === 'PIX';
+                    const hasParcela = Boolean(item.parcela && item.parcela !== 'À vista');
+                    const isProx = isCredit && item.faturaDestino && item.faturaDestino !== 'ATUAL';
 
                     let paymentLabel = item.pagamento || 'PIX';
-                    if (item.pagamento === 'Cartão de Crédito' || item.cartao) {
-                        paymentLabel = 'CARTÃO';
-                        if (item.cartao && item.cartao !== 'Cartão') {
-                            paymentLabel = item.cartao.toUpperCase();
-                        }
-                        if (item.faturaDestino && item.faturaDestino !== 'ATUAL') {
-                            paymentLabel += ' ' + item.faturaDestino;
-                        }
+                    if (isCredit) {
+                        paymentLabel = (item.cartao && item.cartao !== 'Cartão') ? item.cartao : 'Cartão';
                     } else {
                         paymentLabel = paymentLabel.toUpperCase();
                     }
 
-                    const subcatText = item.subCat ? ` <span style="color:var(--muted); font-size:11.5px;">(${escapeHtml(item.subCat)})</span>` : '';
+                    let desktopPayHtml = '';
+                    if (isCredit) {
+                        const dotColor = typeof getCardDotColor === 'function' ? getCardDotColor(paymentLabel) : '#38bdf8';
+                        desktopPayHtml = `
+                            <span class="tx-pay-wrap">
+                                <span class="tx-card-dot" style="background:${dotColor};"></span>
+                                <span class="tx-card-name">${escapeHtml(paymentLabel)}</span>
+                                ${hasParcela ? `<span class="tx-parc-pill">${escapeHtml(item.parcela)}</span>` : ''}
+                                ${isProx ? '<span class="tx-prox-pill">Próx.</span>' : ''}
+                            </span>
+                        `;
+                    } else if (isPix) {
+                        desktopPayHtml = '<span class="tx-pix-pill">PIX</span>';
+                    } else {
+                        desktopPayHtml = `<span class="tag">${escapeHtml(paymentLabel)}</span>`;
+                    }
+
+                    const subcatBadge = item.subCat ? `<span class="tx-sub-badge">${escapeHtml(item.subCat)}</span>` : '';
+                    const subcatTextMobile = item.subCat ? ` <span style="color:var(--muted); font-size:11.5px;">(${escapeHtml(item.subCat)})</span>` : '';
+                    const mobilePayText = isCredit
+                        ? `${paymentLabel.toUpperCase()}${hasParcela ? ' ' + item.parcela : ''}${isProx ? ' PROXIMA' : ''}`
+                        : paymentLabel;
 
                     const actsHtml = `
-                        <button type="button" title="Editar" onclick="editTransaction('${item.id}')">✎</button>
-                        <button type="button" title="Duplicar" onclick="duplicateTransaction('${item.id}')">⧉</button>
-                        <button type="button" title="Excluir" onclick="quickDeleteTransaction('${item.id}')">🗑</button>
+                        <button type="button" title="Editar" aria-label="Editar lançamento" onclick="event.stopPropagation(); editTransaction('${item.id}')">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </button>
+                        <button type="button" title="Duplicar" aria-label="Duplicar lançamento" onclick="event.stopPropagation(); duplicateTransaction('${item.id}')">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                        <button type="button" title="Excluir" aria-label="Excluir lançamento" onclick="event.stopPropagation(); quickDeleteTransaction('${item.id}')">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
                     `;
 
                     tr.innerHTML = `
@@ -7283,11 +7585,20 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                             <div class="dot" style="background:${catColor}22; color:${catColor};">${catAbbr}</div>
                         </td>
                         <td class="desc-col">
-                            <div class="desc">${escapeHtml(item.desc || 'Sem descrição')}</div>
-                            <div class="meta">
-                                <span>${escapeHtml(item.category || 'Geral')}</span>${subcatText}
-                                <span class="tag">${escapeHtml(paymentLabel)}</span>
+                            <div class="desc-line">
+                                <span class="desc">${escapeHtml(item.desc || 'Sem descrição')}</span>
+                                ${subcatBadge}
                             </div>
+                            <div class="meta">
+                                <span>${escapeHtml(catName)}</span>${subcatTextMobile}
+                                <span class="tag">${escapeHtml(mobilePayText)}</span>
+                            </div>
+                        </td>
+                        <td class="cat-col">
+                            <button type="button" class="tx-cat-pill" onclick="event.stopPropagation(); setExtratoCategoryFilter('${escapeHtml(catName)}')" title="Filtrar por ${escapeHtml(catName)}">${escapeHtml(catName)}</button>
+                        </td>
+                        <td class="pay-col">
+                            ${desktopPayHtml}
                         </td>
                         <td class="val-col val money ${isEntrada ? 'green' : isAporte ? 'violet' : 'red'}">
                             ${isEntrada ? '+ ' : ''}${fmt(item.value != null ? item.value : (item.valor || 0))}

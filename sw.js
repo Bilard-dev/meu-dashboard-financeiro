@@ -1,6 +1,6 @@
 // Service Worker - Dashboard Financeiro Pessoal PWA
 // Versão do Cache
-const CACHE_NAME = 'financas-pwa-v40';
+const CACHE_NAME = 'financas-pwa-v41';
 
 // Recursos essenciais da interface (App Shell)
 const STATIC_ASSETS = [
@@ -18,6 +18,7 @@ const STATIC_ASSETS = [
   './src/core/security.js',
   './src/core/textUtils.js',
   './src/domain/analytics/analyticsEngine.js',
+  './src/domain/analytics/extratoSummary.js',
   './src/domain/cash/cashCalculator.js',
   './src/domain/competence/competenceEngine.js',
   './src/domain/creditCard/invoiceCalculator.js',

@@ -313,7 +313,6 @@
                     <div class="extrato-tools-left">
                         <h2>Lançamentos</h2>
                         <span class="extrato-summary-pill" id="extratoCountPill">0 lançamentos</span>
-                        <span class="extrato-summary-pill total" id="extratoTotalPill">Total: <span class="money">R$ 0,00</span></span>
                     </div>
                     <div class="chips" id="extratoChips">
                         <button type="button" class="chip on" data-f="ALL" onclick="setExtratoFilter('ALL', this)">Todos</button>
@@ -721,15 +720,12 @@
                     </div>
                 </div>
 
-                <!-- SEÇÃO 1: GASTOS POR CARTÃO (COMPACTO) -->
+                <!-- SEÇÃO 1: GASTOS POR CARTÃO (FAIXA ÚNICA ENXUTA) -->
                 <div class="fatura-section-card fatura-cartoes-section">
-                    <div class="fatura-section-header">
-                        <div class="fatura-section-title-wrap">
-                            <h3 class="chart-title" style="margin:0;">Gastos por cartão</h3>
-                            <span class="fatura-section-hint">Clique para filtrar</span>
-                        </div>
+                    <div class="fatura-cartoes-strip-left">
+                        <span class="fatura-cartoes-strip-title">Cartões</span>
                         <div id="cartoesFilterIndicator" style="display:none;" class="fatura-filter-active-pill">
-                            <span id="cartoesFilterActiveText">Filtrando por Cartão</span>
+                            <span id="cartoesFilterActiveText">Filtro</span>
                             <button type="button" onclick="filterByCard('all')" class="fatura-clear-card-filter-btn" title="Remover filtro">✕</button>
                         </div>
                     </div>
@@ -7355,21 +7351,9 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 filtered = filtered.filter(item => normalizeCatalogName(item.category || 'Geral') === normCat);
             }
 
-            const filterStats = window.calculateExtratoFilterSummary
-                ? window.calculateExtratoFilterSummary(filtered)
-                : { count: filtered.length, netTotal: 0 };
-
             const countPill = document.getElementById('extratoCountPill');
             if (countPill) {
-                countPill.textContent = `${filterStats.count} lançamento${filterStats.count === 1 ? '' : 's'}`;
-            }
-
-            const totalPill = document.getElementById('extratoTotalPill');
-            if (totalPill) {
-                const absTotal = Math.abs(filterStats.netTotal);
-                const sign = filterStats.netTotal > 0 ? '+ ' : filterStats.netTotal < 0 ? '− ' : '';
-                const cls = filterStats.netTotal > 0 ? 'green' : filterStats.netTotal < 0 ? 'red' : '';
-                totalPill.innerHTML = `Total: <span class="money ${cls}">${sign}${fmt(absTotal)}</span>`;
+                countPill.textContent = `${filtered.length} lançamento${filtered.length === 1 ? '' : 's'}`;
             }
 
             setFilteredExtratoData(filtered);
@@ -7447,7 +7431,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             if (!container) return;
             const qtd = investArr ? investArr.length : 0;
             const taxaAporte = totalReceitas > 0 ? ((totalInvest / totalReceitas) * 100).toFixed(1) : '0.0';
-            const text = qtd > 0 ? `${qtd} operação${qtd === 1 ? '' : 's'}` : 'Nenhum aporte neste mês';
+            const text = qtd > 0 ? `${qtd} ${qtd === 1 ? 'operação' : 'operações'}` : 'Nenhum aporte neste mês';
             container.innerHTML = `${text}<span style="display:none;" aria-hidden="true">Taxa de Aporte: ${taxaAporte}% (${qtd} operações)</span>`;
         }
 
@@ -8302,13 +8286,13 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 }
             }
 
-            // 3. SEÇÃO GASTOS POR CARTÃO (CARDS MODERNOS DE CARTÃO DE CRÉDITO)
+            // 3. SEÇÃO GASTOS POR CARTÃO (FAIXA ÚNICA ENXUTA)
             const cartoesContainer = document.getElementById('cartoesSummaryContainer');
             if (cartoesContainer) {
                 cartoesContainer.innerHTML = '';
 
                 if (Object.keys(cartoesMap).length === 0) {
-                    cartoesContainer.innerHTML = '<div style="color:var(--muted); font-size:0.85rem; padding:1rem; grid-column:1/-1;">Nenhum gasto registrado nesta fatura.</div>';
+                    cartoesContainer.innerHTML = '<div style="color:var(--muted); font-size:0.82rem; padding:2px 6px;">Nenhum gasto registrado nesta fatura.</div>';
                 } else {
                     Object.keys(cartoesMap).sort((a,b) => cartoesMap[b] - cartoesMap[a]).forEach(nome => {
                         const val = cartoesMap[nome];
@@ -8317,8 +8301,10 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                         const cardCount = itemsNoMes.filter(i => (i.cartao || '').toLowerCase() === nome.toLowerCase()).length;
                         const isSelected = cartaoFilter === nome;
 
-                        const card = document.createElement('div');
+                        const card = document.createElement('button');
+                        card.type = 'button';
                         card.className = `fatura-cc-card ${isSelected ? 'selected' : ''}`;
+                        card.title = `${nome}: ${fmt(val)} (${pct}%) — Clique para filtrar`;
                         card.onclick = () => filterByCard(nome);
 
                         card.innerHTML = `

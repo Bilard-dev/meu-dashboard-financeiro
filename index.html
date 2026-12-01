@@ -290,23 +290,22 @@
                         </div>
                         <div class="big violet money" id="kpi-investimentos">R$ 0,00</div>
                     </div>
+                    <!-- 2. PRÓXIMOS MESES (INTEGRADO NA MESMA LINHA EM DESKTOP) -->
+                    <div class="upcoming card-upcoming" id="dashboardForecastWidget">
+                        <div class="upcoming-header-row uph">
+                            <h2>Próximos meses</h2>
+                            <button type="button" id="prev2" onclick="switchTab('previsao')" class="forecast-link">
+                                <span class="forecast-link-desk">Previsão ›</span>
+                                <span class="forecast-link-mob">Ver previsão ›</span>
+                            </button>
+                        </div>
+                        <div id="dashboardForecastCards" class="strip"></div>
+                        <!-- Elemento mantido oculto para compatibilidade interna de scripts -->
+                        <span id="kpi-dinheiro-vivo" style="position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; overflow:hidden;"></span>
+                    </div>
                 </section>
 
                 <div id="alertsContainer"></div>
-
-                <!-- 2. PRÓXIMOS MESES (FAIXA COMPACTA SEM DINHEIRO VIVO) -->
-                <div class="upcoming" id="dashboardForecastWidget">
-                    <div class="upcoming-header-row uph">
-                        <h2>Próximos meses</h2>
-                        <button type="button" id="prev2" onclick="switchTab('previsao')" class="forecast-link">
-                            <span class="forecast-link-desk">Ver Previsão Completa ›</span>
-                            <span class="forecast-link-mob">Ver previsão ›</span>
-                        </button>
-                    </div>
-                    <div id="dashboardForecastCards" class="strip"></div>
-                    <!-- Elemento mantido oculto para compatibilidade interna de scripts -->
-                    <span id="kpi-dinheiro-vivo" style="position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; overflow:hidden;"></span>
-                </div>
 
                 <!-- 3. LANÇAMENTOS (EXTRATO INTEGRADO + PAINEL LATERAL ÚTIL) -->
                 <div class="tools hh">

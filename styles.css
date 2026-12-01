@@ -1774,6 +1774,13 @@
                 cursor: pointer;
             }
 
+            header .month-select-wrap {
+                display: contents !important;
+            }
+            header .month-cal-icon {
+                display: none !important;
+            }
+
             header .month #monthLabel,
             header .month .ml {
                 display: block !important;
@@ -1796,6 +1803,7 @@
                 top: 0 !important;
                 bottom: 0 !important;
                 width: calc(100% - 96px) !important;
+                max-width: none !important;
                 height: 100% !important;
                 opacity: 0 !important;
                 cursor: pointer !important;
@@ -4072,8 +4080,9 @@
             margin-top: 2px;
         }
         .month {
-            display: flex;
+            display: inline-flex;
             align-items: center;
+            height: 38px;
             background: var(--panel);
             border: 1px solid var(--line);
             border-radius: 10px;
@@ -4082,20 +4091,62 @@
             flex-shrink: 0;
         }
         .month button {
-            padding: 8px 12px;
+            width: 34px;
+            height: 38px;
+            padding: 0;
             color: var(--muted);
             font-size: 16px;
+            font-weight: 700;
             cursor: pointer;
             background: none;
             border: 0;
-            transition: color 0.15s ease;
+            display: grid;
+            place-items: center;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+        .month #prevMonthBtn {
+            border-right: 1px solid var(--line);
+        }
+        .month #nextMonthBtn {
+            border-left: 1px solid var(--line);
         }
         .month button:hover {
             color: var(--text);
             background: var(--line);
         }
+        .month-select-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 10px;
+            height: 38px;
+        }
+        .month-cal-icon {
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+        .month-select,
+        #monthSelector {
+            width: auto;
+            min-width: 88px;
+            max-width: 145px;
+            background: transparent;
+            border: 0;
+            color: var(--text);
+            font-weight: 700;
+            font-size: 13px;
+            padding: 4px 2px;
+            outline: none;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+        }
+        .month-select option,
+        #monthSelector option {
+            background: var(--panel);
+            color: var(--text);
+        }
         .month span {
-            min-width: 120px;
             text-align: center;
             font-weight: 700;
             font-size: 13px;

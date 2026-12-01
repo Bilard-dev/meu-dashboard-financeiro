@@ -205,17 +205,25 @@
                 <button class="tab-btn admin" id="tabAdminBtn" onclick="switchTab('admin')" style="display: none;">🛡️ Central Admin</button>
             </nav>
 
-            <!-- Controle de Mês Compacto com Select Integrado -->
+            <!-- Controle de Mês Compacto com Divisórias (Estilo Faturas) -->
             <div class="month">
-                <button type="button" id="prevMonthBtn" onclick="changeMonthOffset(-1)" aria-label="Mês anterior">
+                <button type="button" id="prevMonthBtn" onclick="changeMonthOffset(-1)" aria-label="Mês anterior" title="Mês anterior">
                     <span class="desktop-arrow">‹</span>
                     <svg class="mobile-arrow" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
                 </button>
-                <span id="monthLabel" class="ml" style="display:none;">Mês Atual</span>
-                <select id="monthSelector" class="month-select" style="background:transparent; border:0; color:var(--text); font-weight:700; font-size:13px; padding:6px 10px; outline:none; cursor:pointer; text-align:center;">
-                    <option value="all">Ano Inteiro</option>
-                </select>
-                <button type="button" id="nextMonthBtn" onclick="changeMonthOffset(1)" aria-label="Próximo mês">
+                <div class="month-select-wrap">
+                    <svg class="month-cal-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    <span id="monthLabel" class="ml" style="display:none;">Mês Atual</span>
+                    <select id="monthSelector" class="month-select" aria-label="Selecionar mês">
+                        <option value="all">Ano Inteiro</option>
+                    </select>
+                </div>
+                <button type="button" id="nextMonthBtn" onclick="changeMonthOffset(1)" aria-label="Próximo mês" title="Próximo mês">
                     <span class="desktop-arrow">›</span>
                     <svg class="mobile-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 </button>

@@ -2701,7 +2701,7 @@
            ========================================================== */
         .summary {
             display: grid;
-            grid-template-columns: 1.25fr 0.92fr 1.18fr 0.9fr 1.08fr;
+            grid-template-columns: 1.25fr 0.95fr 1.12fr 0.95fr 1.05fr;
             gap: 10px;
             margin-bottom: 18px;
             align-items: stretch;
@@ -2710,12 +2710,38 @@
             background: var(--panel);
             border: 1px solid var(--line);
             border-radius: var(--radius);
-            padding: 13px 15px;
+            padding: 13px 16px;
             position: relative;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
             min-width: 0;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .card.is-clickable {
+            cursor: pointer;
+        }
+        .card.is-clickable:hover {
+            border-color: rgba(79, 140, 255, 0.5);
+        }
+        .card.is-filter-active {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 1px var(--blue);
+        }
+        .kpi-head-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .kpi-card-hint {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--blue);
+            opacity: 0;
+            transition: opacity 0.14s ease;
+        }
+        .card.is-clickable:hover .kpi-card-hint {
+            opacity: 1;
         }
         .label {
             color: var(--muted);
@@ -2723,53 +2749,80 @@
             font-weight: 600;
         }
         .big {
-            font-size: 22px;
+            font-size: 24px;
             font-weight: 800;
             letter-spacing: -0.02em;
-            margin-top: 4px;
+            margin-top: 5px;
             line-height: 1.15;
             font-variant-numeric: tabular-nums;
         }
         .hero .big {
-            font-size: 27px;
-            margin-top: 2px;
+            font-size: 26px;
+            margin-top: 5px;
         }
         .green { color: var(--green); }
         .red { color: var(--red); }
         .violet { color: var(--violet); }
-        .bar {
+        .kpi-card-foot,
+        .card:not(.hero) .sub {
+            margin-top: auto;
+            padding-top: 10px;
+        }
+        .bar,
+        .bar-segmented {
+            display: flex;
             height: 6px;
             background: var(--line);
             border-radius: 99px;
-            margin: 10px 0 6px;
+            margin: 0 0 7px;
             overflow: hidden;
+            gap: 1px;
         }
         .bar i {
             display: block;
             height: 100%;
             background: var(--red);
-            border-radius: 99px;
             transition: width 0.4s ease;
+        }
+        .bar i.bar-invest {
+            background: var(--violet);
         }
         .sub {
             color: var(--muted);
             font-size: 11.5px;
             line-height: 1.35;
         }
-        .card:not(.hero) .sub {
-            margin-top: 4px;
-        }
         .sub b {
             color: var(--text);
             font-weight: 600;
         }
+        .kpi-seg-leg {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .kpi-seg-sep {
+            margin: 0 3px;
+            opacity: 0.6;
+        }
+        .kpi-seg-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .kpi-seg-dot.spend { background: var(--red); }
+        .kpi-seg-dot.invest { background: var(--violet); }
+        .kpi-delta.up { color: var(--green); font-weight: 600; }
+        .kpi-delta.down { color: var(--red); font-weight: 600; }
+        .kpi-delta.neutral { color: var(--muted); font-weight: 600; }
 
-        /* Próximos meses (5º Card Integrado no Desktop) */
+        /* Próximos meses (5º Card Integrado Minimalista no Desktop) */
         .upcoming {
             background: var(--panel);
             border: 1px solid var(--line);
             border-radius: var(--radius);
-            padding: 12px 14px;
+            padding: 13px 15px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -2781,11 +2834,11 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
         .upcoming h2 {
             font-size: 12.5px;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--muted);
             margin: 0;
             white-space: nowrap;
@@ -2794,41 +2847,46 @@
         #dashboardForecastCards {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 0;
             width: 100%;
         }
         .cm,
         .chip-up {
-            background: rgba(29, 39, 64, 0.55);
-            border: 1px solid var(--line);
-            border-radius: 7px;
-            padding: 3px 10px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(35, 45, 70, 0.65);
+            border-radius: 4px;
+            padding: 5px 4px;
             white-space: nowrap;
-            font-size: 12px;
+            font-size: 12.5px;
             display: grid;
             grid-template-columns: 34px minmax(86px, auto);
             justify-content: center;
             align-items: center;
             gap: 12px;
-            transition: border-color 0.14s ease, background 0.14s ease;
+            transition: background 0.14s ease;
+        }
+        .cm:last-child,
+        .chip-up:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
         }
         .cm:hover,
         .chip-up:hover {
-            border-color: var(--blue);
             background: rgba(79, 140, 255, 0.08);
         }
         .cm span,
         .chip-up span {
             color: var(--muted);
             font-weight: 600;
-            font-size: 12px;
+            font-size: 12.5px;
             text-align: left;
         }
         .cm b,
         .chip-up b {
             color: var(--red);
             font-weight: 700;
-            font-size: 12px;
+            font-size: 12.5px;
             text-align: right;
             font-variant-numeric: tabular-nums;
         }
@@ -2863,8 +2921,8 @@
         }
         body.light-theme .cm,
         body.light-theme .chip-up {
-            background: #f8fafc;
-            border-color: var(--line);
+            background: transparent;
+            border-bottom-color: rgba(203, 213, 225, 0.75);
         }
         @media (max-width: 1140px) and (min-width: 769px) {
             .summary {
@@ -3197,18 +3255,25 @@
             }
 
             .summary .hero .bar {
+                display: flex !important;
+                gap: 1px !important;
                 height: 8px !important;
                 background: var(--line) !important;
                 border-radius: 99px !important;
-                margin: 14px 0 8px !important;
+                margin: 10px 0 7px !important;
                 overflow: hidden !important;
             }
 
             .summary .hero .bar i {
                 display: block !important;
                 height: 100% !important;
+                border-radius: 0 !important;
+            }
+            .summary .hero .bar i.bar-spend {
                 background: var(--red) !important;
-                border-radius: 99px !important;
+            }
+            .summary .hero .bar i.bar-invest {
+                background: var(--violet) !important;
             }
 
             .summary .hero .sub {
@@ -3221,19 +3286,34 @@
                 font-weight: 700 !important;
             }
 
-            /* Receitas, Despesas e Aportes fundidos em UM único card com 3 linhas */
+            /* Receitas, Despesas e Investimentos fundidos em UM único card com 3 linhas */
             .kpi-card-rec,
             .kpi-card-desp,
             .kpi-card-apo {
-                display: flex !important;
-                flex-direction: row !important;
+                display: grid !important;
+                grid-template-columns: 1fr auto !important;
+                grid-template-areas: "head big" "sub big" !important;
                 align-items: center !important;
-                justify-content: space-between !important;
-                gap: 12px !important;
+                column-gap: 12px !important;
+                row-gap: 2px !important;
                 padding: 13px 18px !important;
                 background: var(--panel) !important;
                 border: 1px solid var(--line) !important;
                 margin: 0 !important;
+            }
+            .kpi-card-rec .kpi-head-wrap,
+            .kpi-card-desp .kpi-head-wrap,
+            .kpi-card-apo .kpi-head-wrap {
+                grid-area: head !important;
+                min-width: 0 !important;
+            }
+            .kpi-card-hint {
+                display: none !important;
+            }
+            .kpi-card-rec .big,
+            .kpi-card-desp .big,
+            .kpi-card-apo .big {
+                grid-area: big !important;
             }
 
             .kpi-card-rec {
@@ -3252,13 +3332,7 @@
                 border-top: 1px solid var(--line) !important;
             }
 
-            .kpi-left {
-                display: flex !important;
-                flex-direction: column !important;
-                min-width: 0 !important;
-            }
-
-            .kpi-left .label {
+            .kpi-head-wrap .label {
                 font-weight: 700 !important;
                 font-size: 14px !important;
                 color: var(--text) !important;
@@ -3299,16 +3373,26 @@
                 flex-shrink: 0;
             }
 
-            .kpi-left .sub {
+            .kpi-card-rec .sub,
+            .kpi-card-desp .sub,
+            .kpi-card-apo .sub {
+                grid-area: sub !important;
                 color: var(--muted) !important;
                 font-size: 12.5px !important;
-                margin: 1px 0 0 16px !important;
+                margin: 0 0 0 16px !important;
+                padding-top: 0 !important;
                 line-height: 1.25 !important;
             }
 
-            .kpi-left .sub b {
+            .kpi-card-rec .sub b,
+            .kpi-card-desp .sub b,
+            .kpi-card-apo .sub b {
                 color: var(--text) !important;
                 font-weight: 600 !important;
+            }
+
+            .kpi-card-foot {
+                padding-top: 8px !important;
             }
 
             .summary .big:not(.hero .big) {

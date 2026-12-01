@@ -261,34 +261,44 @@
             <!-- ABA 1: RESUMO GERAL & EXTRATO INTEGRADO (ETAPA 1) -->
             <div id="tab-resumo" class="tab-content active">
 
-                <!-- 1. SUMMARY CARDS (SEM DINHEIRO FÍSICO) -->
+                <!-- 1. SUMMARY CARDS MINIMALISTAS + PRÓXIMOS MESES NA MESMA LINHA -->
                 <section class="summary">
                     <div class="card hero">
-                        <div class="label">Sobra do mês</div>
+                        <div class="kpi-head-wrap">
+                            <div class="label">Sobra do mês</div>
+                        </div>
                         <div class="big money" id="kpi-saldo">R$ 0,00</div>
-                        <div class="bar"><i id="sobraProgressFill" style="width: 0%;"></i></div>
-                        <div class="sub" id="kpi-saldo-detalhes">Você gastou <b>0.0%</b> da receita</div>
+                        <div class="kpi-card-foot">
+                            <div class="bar bar-segmented">
+                                <i id="sobraProgressFill" class="bar-spend" style="width: 0%;"></i>
+                                <i id="sobraInvestFill" class="bar-invest" style="width: 0%;"></i>
+                            </div>
+                            <div class="sub" id="kpi-saldo-detalhes">0.0% gastos · 0.0% investidos</div>
+                        </div>
                     </div>
-                    <div class="card kpi-card-rec">
-                        <div class="kpi-left">
+                    <div class="card kpi-card-rec is-clickable" id="kpi-receitas-card" onclick="filterExtratoFromSummaryCard('RECEITA')" title="Filtrar lançamentos por Entradas">
+                        <div class="kpi-head-wrap">
                             <div class="label">Receitas</div>
-                            <div class="sub" id="kpi-receitas-detalhes">0 entradas</div>
+                            <span class="kpi-card-hint">Filtrar ›</span>
                         </div>
                         <div class="big green money" id="kpi-receitas">R$ 0,00</div>
+                        <div class="sub" id="kpi-receitas-detalhes">&nbsp;</div>
                     </div>
-                    <div class="card kpi-card-desp">
-                        <div class="kpi-left">
+                    <div class="card kpi-card-desp is-clickable" id="kpi-despesas-card" onclick="switchTab('parcelas')" title="Abrir Faturas & Parcelas">
+                        <div class="kpi-head-wrap">
                             <div class="label">Despesas</div>
-                            <div class="sub" id="kpi-despesas-detalhes">Cartão <b class="money">R$ 0,00</b><br>PIX <b class="money">R$ 0,00</b></div>
+                            <span class="kpi-card-hint">Faturas ›</span>
                         </div>
                         <div class="big red money" id="kpi-despesas">R$ 0,00</div>
+                        <div class="sub" id="kpi-despesas-detalhes">Cartão <b class="money">R$ 0,00</b> · PIX <b class="money">R$ 0,00</b></div>
                     </div>
-                    <div class="card kpi-card-apo" id="kpi-investimentos-card">
-                        <div class="kpi-left">
-                            <div class="label">Aportes</div>
-                            <div class="sub" id="kpi-investimentos-detalhes">Nenhum aporte neste mês</div>
+                    <div class="card kpi-card-apo is-clickable" id="kpi-investimentos-card" onclick="switchTab('investimentos')" title="Abrir aba Investimentos">
+                        <div class="kpi-head-wrap">
+                            <div class="label">Investimentos</div>
+                            <span class="kpi-card-hint">Abrir ›</span>
                         </div>
                         <div class="big violet money" id="kpi-investimentos">R$ 0,00</div>
+                        <div class="sub" id="kpi-investimentos-detalhes">0.0% da receita</div>
                     </div>
                     <!-- 2. PRÓXIMOS MESES (INTEGRADO NA MESMA LINHA EM DESKTOP) -->
                     <div class="upcoming card-upcoming" id="dashboardForecastWidget">
@@ -7025,10 +7035,10 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             saldoEl.innerText = fmt(saldo);
             saldoEl.style.color = saldo >= 0 ? 'var(--text-main)' : 'var(--danger)';
 
-            renderReceitasDetalhes(receitasArr);
+            renderReceitasDetalhes(receitasArr, selectedYm);
             renderDespesasDetalhes(despesasArr, totalDespesasEfetivas, selectedYm);
             renderInvestimentosDetalhes(investArr, invest, receitas);
-            renderSaldoDetalhes(saldo, receitas, totalDespesasEfetivas);
+            renderSaldoDetalhes(saldo, receitas, totalDespesasEfetivas, invest);
 
             applyExtratoFilters();
             renderPieChart(despesasArr, selectedYm);
@@ -7103,6 +7113,8 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             document.querySelectorAll('#extratoChips button').forEach(b => {
                 b.classList.toggle('on', b === btnEl);
             });
+            const recCard = document.getElementById('kpi-receitas-card');
+            if (recCard) recCard.classList.toggle('is-filter-active', filterType === 'RECEITA');
             applyExtratoFilters();
         }
 
@@ -7360,13 +7372,43 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             renderExtratoSidePanel(selectedYm, catFilter);
         }
 
-        function renderReceitasDetalhes(receitasArr) {
+        function filterExtratoFromSummaryCard(targetType) {
+            const nextType = currentExtratoChipFilter === targetType ? 'ALL' : targetType;
+            const chipBtn = document.querySelector(`#extratoChips button[data-f="${nextType}"]`);
+            setExtratoFilter(nextType, chipBtn || document.querySelector('#extratoChips button[data-f="ALL"]'));
+            const recCard = document.getElementById('kpi-receitas-card');
+            if (recCard) recCard.classList.toggle('is-filter-active', nextType === 'RECEITA');
+        }
+
+        function renderReceitasDetalhes(receitasArr, selectedYm = 'all') {
             const container = document.getElementById('kpi-receitas-detalhes');
             if (!container) return;
-            const qtd = receitasArr ? receitasArr.length : 0;
             const total = receitasArr ? receitasArr.reduce((a, b) => a + b.value, 0) : 0;
-            const media = qtd > 0 ? total / qtd : 0;
-            container.innerHTML = `${qtd} entrada${qtd === 1 ? '' : 's'}<span style="display:none;" aria-hidden="true">Entradas: ${qtd} · Média: ${fmt(media)}</span>`;
+
+            if (!selectedYm || selectedYm === 'all' || !String(selectedYm).includes('-')) {
+                container.innerHTML = total > 0 ? 'Todo o histórico' : 'Sem receitas';
+                return;
+            }
+
+            const [y, m] = String(selectedYm).split('-').map(Number);
+            const prevDate = new Date(y, m - 1, 1);
+            const prevTotal = (globalData || [])
+                .filter(d => d && d.type === 'RECEITA' && d.year === prevDate.getFullYear() && d.month === prevDate.getMonth())
+                .reduce((a, b) => a + b.value, 0);
+
+            if (prevTotal > 0) {
+                const diffPct = ((total - prevTotal) / prevTotal) * 100;
+                const absPct = Math.abs(diffPct);
+                if (absPct < 0.5) {
+                    container.innerHTML = '<span class="kpi-delta neutral">≈ igual ao mês ant.</span>';
+                } else if (diffPct > 0) {
+                    container.innerHTML = `<span class="kpi-delta up">+${absPct.toFixed(1)}% vs mês ant.</span>`;
+                } else {
+                    container.innerHTML = `<span class="kpi-delta down">−${absPct.toFixed(1)}% vs mês ant.</span>`;
+                }
+            } else {
+                container.innerHTML = total > 0 ? 'No mês selecionado' : 'Sem receitas';
+            }
         }
 
         function renderDespesasDetalhes(despesasArr, totalDespesas, selectedYm = 'all') {
@@ -7378,83 +7420,69 @@ async function addOrUpdateTransaction(e, isBatch = false) {
             const pagMap = outflows.byPaymentMethod || {};
 
             const sorted = Object.entries(pagMap).filter(([_, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-
-            let faturaProxima = 0;
-            if (ym && ym !== 'all' && typeof calculateInvoiceSummary === 'function') {
-                try {
-                    const invoiceInfo = calculateInvoiceSummary(ym, globalData, globalCreditSettlements, null, globalSubscriptions);
-                    if (invoiceInfo && typeof invoiceInfo.totalFaturaSeguinte === 'number') {
-                        faturaProxima = invoiceInfo.totalFaturaSeguinte;
-                    }
-                } catch (e) {
-                    console.warn('[renderDespesasDetalhes] Erro ao obter fatura seguinte:', e);
-                }
-            }
-
-            const isMobile = window.innerWidth <= 768;
-            const lines = [];
-
-            // 1. Processa Cartão de Crédito com Fatura Atual e Próxima Fatura
             const cartaoVal = pagMap['Cartão de Crédito'] || pagMap['Cartão'] || 0;
+            const otherEntries = sorted.filter(([meio]) => !meio.includes('Cartão'));
+
+            const parts = [];
             if (cartaoVal > 0) {
-                if (faturaProxima > 0) {
-                    lines.push(`Cartão <b class="money">${fmt(cartaoVal)}</b> · Próx. <b class="money">${fmt(faturaProxima)}</b>`);
-                } else {
-                    lines.push(`Cartão <b class="money">${fmt(cartaoVal)}</b>`);
-                }
-            } else if (faturaProxima > 0) {
-                lines.push(`Cartão <b class="money">R$ 0,00</b> · Próx. <b class="money">${fmt(faturaProxima)}</b>`);
+                parts.push(`Cartão <b class="money">${fmt(cartaoVal)}</b>`);
             }
+            const maxOthers = cartaoVal > 0 ? 1 : 2;
+            otherEntries.slice(0, maxOthers).forEach(([meio, val]) => {
+                parts.push(`${escapeHtml(meio)} <b class="money">${fmt(val)}</b>`);
+            });
 
-            // 2. Outros meios de pagamento (PIX, Dinheiro, etc.)
-            const maxOutros = (isMobile && faturaProxima > 0) ? 1 : 2;
-            sorted
-                .filter(([meio]) => !meio.includes('Cartão'))
-                .slice(0, maxOutros)
-                .forEach(([meio, val]) => {
-                    lines.push(`${escapeHtml(meio)} <b class="money">${fmt(val)}</b>`);
-                });
-
-            if (lines.length === 0) {
+            if (parts.length === 0) {
                 container.innerHTML = 'Sem despesas no período';
                 return;
             }
 
-            container.title = faturaProxima > 0 ? `Fatura deste mês: ${fmt(cartaoVal)} | Próxima fatura: ${fmt(faturaProxima)}` : '';
-            const sep = isMobile ? ' · ' : '<br>';
-            container.innerHTML = lines.slice(0, isMobile ? (faturaProxima > 0 ? 2 : 3) : 2).join(sep);
+            container.title = 'Clique para abrir Faturas & Parcelas';
+            container.innerHTML = parts.join(' · ');
         }
 
         function renderInvestimentosDetalhes(investArr, totalInvest, totalReceitas) {
             const container = document.getElementById('kpi-investimentos-detalhes');
             if (!container) return;
-            const qtd = investArr ? investArr.length : 0;
-            const taxaAporte = totalReceitas > 0 ? ((totalInvest / totalReceitas) * 100).toFixed(1) : '0.0';
-            const text = qtd > 0 ? `${qtd} ${qtd === 1 ? 'operação' : 'operações'}` : 'Nenhum aporte neste mês';
-            container.innerHTML = `${text}<span style="display:none;" aria-hidden="true">Taxa de Aporte: ${taxaAporte}% (${qtd} operações)</span>`;
+            if (totalReceitas > 0) {
+                const taxaAporte = ((totalInvest / totalReceitas) * 100).toFixed(1);
+                container.innerHTML = `<b>${taxaAporte}%</b> da receita`;
+            } else if (totalInvest > 0) {
+                container.innerHTML = 'Sem receita base';
+            } else {
+                container.innerHTML = '<b>0.0%</b> da receita';
+            }
         }
 
-        function renderSaldoDetalhes(saldo, totalReceitas, totalDespesas = null) {
+        function renderSaldoDetalhes(saldo, totalReceitas, totalDespesas = null, totalInvest = 0) {
             const container = document.getElementById('kpi-saldo-detalhes');
-            const barFill = document.getElementById('sobraProgressFill');
+            const spendFill = document.getElementById('sobraProgressFill');
+            const investFill = document.getElementById('sobraInvestFill');
 
             const desp = (totalDespesas !== null && totalDespesas !== undefined)
                 ? totalDespesas
                 : Math.max(0, (totalReceitas || 0) - (saldo || 0));
+            const inv = Number(totalInvest) || 0;
 
-            const pct = (totalReceitas && totalReceitas > 0)
-                ? Math.min(100, Math.max(0, (desp / totalReceitas) * 100))
-                : 0;
+            const pctGastos = (totalReceitas && totalReceitas > 0) ? Math.max(0, (desp / totalReceitas) * 100) : 0;
+            const pctInvest = (totalReceitas && totalReceitas > 0) ? Math.max(0, (inv / totalReceitas) * 100) : 0;
 
-            if (barFill) {
-                barFill.style.width = pct.toFixed(1) + '%';
-            }
+            const barSpend = Math.min(100, pctGastos);
+            const barInvest = Math.min(Math.max(0, 100 - barSpend), pctInvest);
+
+            if (spendFill) spendFill.style.width = barSpend.toFixed(1) + '%';
+            if (investFill) investFill.style.width = barInvest.toFixed(1) + '%';
 
             const taxaPoupanca = totalReceitas > 0 ? ((saldo / totalReceitas) * 100).toFixed(1) : '0.0';
             const statusStr = saldo >= 0 ? 'Superávit' : 'Déficit';
 
             if (container) {
-                container.innerHTML = `Você gastou <b>${pct.toFixed(1)}%</b> da receita<span style="display:none;" aria-hidden="true">Taxa de Sobra: ${taxaPoupanca}% · ${statusStr}</span>`;
+                container.innerHTML = `
+                    <span class="kpi-seg-leg"><i class="kpi-seg-dot spend"></i><b>${pctGastos.toFixed(1)}%</b> gastos</span>
+                    <span class="kpi-seg-sep">·</span>
+                    <span class="kpi-seg-leg"><i class="kpi-seg-dot invest"></i><b>${pctInvest.toFixed(1)}%</b> investidos</span>
+                    <span style="display:none;" aria-hidden="true">Taxa de Sobra: ${taxaPoupanca}% · ${statusStr}</span>
+                `;
             }
         }
 

@@ -11,7 +11,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos onde os insights residem
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const section = page.locator('#smartInsightsSection');
         await expect(section).toBeVisible();
@@ -82,7 +82,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const spikeCard = page.locator('#smartInsightsContainer [data-id^="insight-cat-spike-Alimentação"]');
         await expect(spikeCard).toBeVisible();
@@ -128,7 +128,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const savingsCard = page.locator('#smartInsightsContainer [data-id="insight-month-savings"]');
         await expect(savingsCard).toBeVisible();
@@ -176,7 +176,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // Antes do modo privacidade
         const savingsCard = page.locator('#smartInsightsContainer [data-id="insight-month-savings"]');
@@ -212,7 +212,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // O card de burn rate deve ser gerado para o mês corrente
         const burnCard = page.locator('#smartInsightsContainer [data-id="insight-burn-rate"]');
@@ -246,7 +246,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const budgetCard = page.locator('#smartInsightsContainer [data-id^="insight-budget-"]');
         await expect(budgetCard.first()).toBeVisible();
@@ -282,7 +282,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         });
 
         // Navega para a aba de Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const recCard = page.locator('#smartInsightsContainer [data-id="insight-recurring-subscriptions"]');
         await expect(recCard).toBeVisible();

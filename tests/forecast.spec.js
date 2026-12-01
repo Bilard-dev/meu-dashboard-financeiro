@@ -7,7 +7,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
     test('1. Aba Previsão Financeira carrega e exibe horizonte padrão de 6 meses', async ({ page }) => {
         await setupAuthenticatedApp(page);
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await expect(page.locator('#tab-previsao')).toBeVisible();
 
         // Botão 6 meses ativo por padrão
@@ -20,7 +20,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
     test('2. Alternância de horizonte para 3 meses', async ({ page }) => {
         await setupAuthenticatedApp(page);
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await page.click('#btnHorizon3');
         await expect(page.locator('#btnHorizon3')).toHaveClass(/active/);
@@ -32,7 +32,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
     test('3. Alternância de horizonte para 12 meses e virada de ano', async ({ page }) => {
         await setupAuthenticatedApp(page);
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await page.click('#btnHorizon12');
         await expect(page.locator('#btnHorizon12')).toHaveClass(/active/);
@@ -62,7 +62,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon6');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
@@ -91,7 +91,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon6');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
@@ -120,7 +120,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon3');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
@@ -147,7 +147,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon6');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
@@ -176,7 +176,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon6');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
@@ -218,7 +218,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await expect(page.locator('#fdetail-total')).toHaveText('R$ 500,00');
         await expect(page.locator('#forecastByCardList')).toContainText('Nubank');
@@ -246,7 +246,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
         await expect(cards.nth(0)).toContainText('R$ 80,00');
@@ -273,7 +273,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await expect(page.locator('#forecastByCategoryList')).toContainText('Saúde');
         await expect(page.locator('#forecastByCategoryList')).toContainText('R$ 120,00');
@@ -349,7 +349,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');
         await cards.nth(1).click();
@@ -392,14 +392,14 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await expect(page.locator('#fdetail-total')).toHaveText('R$ 250,00');
     });
 
     test('15. Base sem transações exibe empty state amigável sem NaN ou Infinity', async ({ page }) => {
         await setupAuthenticatedApp(page, { transactions: [] });
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
 
         await expect(page.locator('#forecastMonthGrid')).toContainText('Nenhum compromisso financeiro futuro identificado');
         await expect(page.locator('body')).not.toContainText('NaN');
@@ -456,7 +456,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
 
         await setupAuthenticatedApp(page, { transactions: customTxs });
         await page.selectOption('#monthSelector', '2026-7');
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await page.click('#btnHorizon12');
 
         const cards = page.locator('#forecastMonthGrid .forecast-month-card');

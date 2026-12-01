@@ -20,19 +20,19 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
     test('3. #/extrato abre a aba de Análise de Gastos / Extrato', async ({ page }) => {
         await setupAuthenticatedApp(page, { initialUrl: '/#/extrato' });
         await expect(page.locator('#tab-analise')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Análise de Gastos');
+        await expect(page.locator('#tab-analise')).toHaveClass(/active/);
     });
 
-    test('4. #/faturas abre a aba de Parcelas / Fatura Cartão', async ({ page }) => {
+    test('4. #/faturas abre a aba de Faturas & Parcelas', async ({ page }) => {
         await setupAuthenticatedApp(page, { initialUrl: '/#/faturas' });
         await expect(page.locator('#tab-parcelas')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Parcelas / Fatura Cartão');
+        await expect(page.locator('button.tab-btn.active')).toContainText('Faturas & Parcelas');
     });
 
-    test('5. #/parcelas abre a aba de Parcelas / Fatura Cartão', async ({ page }) => {
+    test('5. #/parcelas abre a aba de Faturas & Parcelas', async ({ page }) => {
         await setupAuthenticatedApp(page, { initialUrl: '/#/parcelas' });
         await expect(page.locator('#tab-parcelas')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Parcelas / Fatura Cartão');
+        await expect(page.locator('button.tab-btn.active')).toContainText('Faturas & Parcelas');
     });
 
     test('6. Rotas descontinuadas (#/metas e #/agendamentos) fazem fallback suave para Dashboard', async ({ page }) => {
@@ -48,7 +48,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
     test('7. #/previsao abre a aba de Previsão Financeira 2.0', async ({ page }) => {
         await setupAuthenticatedApp(page, { initialUrl: '/#/previsao' });
         await expect(page.locator('#tab-previsao')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Previsão Financeira');
+        await expect(page.locator('#tab-previsao')).toHaveClass(/active/);
     });
 
     test('8. #/investimentos abre a aba de Investimentos', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
     test('9. #/configuracoes abre a aba de Categorias', async ({ page }) => {
         await setupAuthenticatedApp(page, { initialUrl: '/#/configuracoes' });
         await expect(page.locator('#tab-gerenciar-listas')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Categorias');
+        await expect(page.locator('#tab-gerenciar-listas')).toHaveClass(/active/);
     });
 
     test('10. Rota inválida (#/batata) faz fallback suave para Dashboard e normaliza URL', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         await setupAuthenticatedApp(page);
         await expect(page.locator('#tab-resumo')).toBeVisible();
 
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await expect(page.locator('#tab-previsao')).toBeVisible();
         await expect(page).toHaveURL(/#\/previsao/);
 
@@ -81,14 +81,14 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         await expect(page.locator('#tab-investimentos')).toBeVisible();
         await expect(page).toHaveURL(/#\/investimentos/);
 
-        await page.click('button:has-text("⚙️ Categorias")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await expect(page.locator('#tab-gerenciar-listas')).toBeVisible();
         await expect(page).toHaveURL(/#\/configuracoes/);
     });
 
     test('12. Widget de resumo no Dashboard atualiza hash ao clicar em Ver Previsão Completa', async ({ page }) => {
         await setupAuthenticatedApp(page);
-        await page.click('#dashboardForecastWidget button:has-text("Ver Previsão Completa")');
+        await page.click('#prev2');
         await expect(page.locator('#tab-previsao')).toBeVisible();
         await expect(page).toHaveURL(/#\/previsao/);
     });
@@ -100,7 +100,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         // Recarrega a página
         await page.reload();
         await expect(page.locator('#tab-parcelas')).toBeVisible();
-        await expect(page.locator('button.tab-btn.active')).toContainText('Parcelas / Fatura Cartão');
+        await expect(page.locator('button.tab-btn.active')).toContainText('Faturas & Parcelas');
         await expect(page).toHaveURL(/#\/parcelas/);
     });
 
@@ -109,12 +109,12 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         await expect(page.locator('#tab-resumo')).toBeVisible();
 
         // Vai para Extrato
-        await page.click('button:has-text("📊 Análise de Gastos")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toBeVisible();
         await expect(page).toHaveURL(/#\/extrato/);
 
         // Vai para Previsão
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await expect(page.locator('#tab-previsao')).toBeVisible();
         await expect(page).toHaveURL(/#\/previsao/);
 
@@ -133,7 +133,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         await setupAuthenticatedApp(page);
         await expect(page.locator('#tab-resumo')).toBeVisible();
 
-        await page.click('button:has-text("📊 Análise de Gastos")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toBeVisible();
         await expect(page).toHaveURL(/#\/extrato/);
 
@@ -191,7 +191,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
             window.addEventListener('hashchange', () => { window._testHashChangeCount = (window._testHashChangeCount || 0) + 1; });
         });
 
-        await page.click('button:has-text("🔮 Previsão Financeira")');
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
         await expect(page.locator('#tab-previsao')).toBeVisible();
 
         const count = await page.evaluate(() => window._testHashChangeCount || 0);
@@ -207,7 +207,7 @@ test.describe('Base 3.0 — SPA Hash Routing', () => {
         page.on('load', () => reloadCount++);
 
         for (let i = 0; i < 4; i++) {
-            await page.click('button:has-text("🔮 Previsão Financeira")');
+            await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Previsão Financeira")');
             await expect(page.locator('#tab-previsao')).toBeVisible();
             await page.click('button:has-text("Investimentos")');
             await expect(page.locator('#tab-investimentos')).toBeVisible();

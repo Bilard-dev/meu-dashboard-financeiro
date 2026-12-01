@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readAppFrontendSource } from '../helpers/readAppFrontend.js';
 
 describe('Fase 4.5-C5-F — Gate Definitivo de Acesso RLS e Legacy Profile Flow', () => {
     const migrationPath = path.resolve('supabase/migrations/20260912120000_fase45_access_gate.sql');
@@ -18,7 +19,7 @@ describe('Fase 4.5-C5-F — Gate Definitivo de Acesso RLS e Legacy Profile Flow'
     assert.ok(fs.existsSync(setupAppPath), 'tests/helpers/setupApp.js deve existir');
 
     const migrationSql = fs.readFileSync(migrationPath, 'utf8');
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const indexHtml = readAppFrontendSource();
     const adminServiceJs = fs.readFileSync(adminServicePath, 'utf8');
     const setupAppJs = fs.readFileSync(setupAppPath, 'utf8');
 

@@ -140,7 +140,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         await expect(page.locator('#parcelasTableBody')).toContainText('Teclado Mecânico RGB');
     });
 
-    test('4. Aba Análise de Gastos: Filtra por Tipo de Transação (Receitas, Investimentos, Saques, Despesas)', async ({ page }) => {
+    test('4. Aba Análise de Gastos: Filtra por Tipo de Transação (Receitas, Investimentos, Despesas)', async ({ page }) => {
         await setupAuthenticatedApp(page, {
             transactions: [
                 {
@@ -172,21 +172,12 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
                     valor: 2000.00,
                     pagamento: 'PIX',
                     categoria: 'Renda Fixa'
-                },
-                {
-                    id: 'tx-s',
-                    user_id: 'test-user-uuid-1234',
-                    tipo: 'Saque',
-                    data: '2026-08-20',
-                    descricao: 'Saque Caixa 24h',
-                    valor: 300.00,
-                    pagamento: 'Dinheiro',
-                    categoria: 'Saque / Caixa'
                 }
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn');
+        await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toHaveClass(/active/);
 
         // Por padrão mostra Despesas (Supermercado)
@@ -205,18 +196,12 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         await expect(page.locator('#analiseTableBody')).toContainText('Aporte Tesouro IPCA');
         await expect(page.locator('#an-kpi-total')).toContainText('2.000,00');
 
-        // Filtra por 'Saques'
-        await page.locator('#an_tipo').selectOption('SAQUE');
-        await expect(page.locator('#analiseTableBody')).toContainText('Saque Caixa 24h');
-        await expect(page.locator('#an-kpi-total')).toContainText('300,00');
-
         // Filtra por 'Todos os Tipos'
         await page.locator('#an_tipo').selectOption('all');
         await expect(page.locator('#analiseTableBody')).toContainText('Supermercado Mensal');
         await expect(page.locator('#analiseTableBody')).toContainText('Salário Empresa');
         await expect(page.locator('#analiseTableBody')).toContainText('Aporte Tesouro IPCA');
-        await expect(page.locator('#analiseTableBody')).toContainText('Saque Caixa 24h');
-        await expect(page.locator('#an-kpi-qtd')).toHaveText('4');
+        await expect(page.locator('#an-kpi-qtd')).toHaveText('3');
     });
 
     test('5. Aba Análise de Gastos: Filtro por faixa de valores (Min/Max), busca rápida e reset', async ({ page }) => {
@@ -255,7 +240,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // Filtra valores entre R$ 50 e R$ 500
         await page.locator('#an_valor_min').fill('50');
@@ -317,7 +302,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // Seleciona Intervalo Personalizado
         await page.locator('#an_mes').selectOption('custom');
@@ -413,7 +398,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // 1 mês ativo: Médias Mensais (modo padrão)
         // Receitas totais: 6000 + 2000 = 8000
@@ -474,7 +459,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         // Cards de categoria aparecem com seus valores
         const catCards = page.locator('#an-category-averages-cards');
@@ -523,7 +508,7 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
             ]
         });
 
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const catCards = page.locator('#an-category-averages-cards');
         await expect(catCards).toContainText('Mercado');

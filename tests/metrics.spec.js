@@ -35,12 +35,10 @@ test.describe('Consolidação de KPIs e Métricas 2.0', () => {
 
         await page.selectOption('#monthSelector', '2026-7');
         const detalhesContainer = page.locator('#kpi-investimentos-detalhes');
-        await expect(detalhesContainer).toContainText('Taxa de Aporte');
-        await expect(detalhesContainer).toContainText('20.0%');
-        await expect(detalhesContainer).toContainText('1'); // Operações: 1
+        await expect(detalhesContainer).toContainText('20.0% da receita');
     });
 
-    test('2. Taxa de Aporte sem receita: exibe 0.0% e evita divisão por zero / NaN', async ({ page }) => {
+    test('2. Taxa de Aporte sem receita: evita divisão por zero / NaN', async ({ page }) => {
         await setupAuthenticatedApp(page, {
             transactions: [
                 {
@@ -59,7 +57,7 @@ test.describe('Consolidação de KPIs e Métricas 2.0', () => {
 
         await page.selectOption('#monthSelector', '2026-7');
         const detalhesContainer = page.locator('#kpi-investimentos-detalhes');
-        await expect(detalhesContainer).toContainText('0.0%');
+        await expect(detalhesContainer).toContainText('Sem receita base');
         await expect(detalhesContainer).not.toContainText('NaN');
         await expect(detalhesContainer).not.toContainText('Infinity');
     });
@@ -143,150 +141,6 @@ test.describe('Consolidação de KPIs e Métricas 2.0', () => {
         const saldoDetalhes = page.locator('#kpi-saldo-detalhes');
         await expect(saldoDetalhes).toContainText('-50.0%');
         await expect(saldoDetalhes).toContainText('Déficit');
-    });
-
-    test('5. Média Histórica de Categoria: calculada dividindo pelo número de meses ativos com despesa', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            transactions: [
-                {
-                    id: 'tx-alim-ago',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-10',
-                    descricao: 'Supermercado Agosto',
-                    valor: 400.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Alimentação'
-                },
-                {
-                    id: 'tx-alim-jul',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-07-15',
-                    descricao: 'Supermercado Julho',
-                    valor: 200.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Alimentação'
-                }
-            ]
-        });
-
-        // Total Alimentação = 600, 2 meses ativos (2026-6 e 2026-7) -> Média = 300,00
-        await page.selectOption('#monthSelector', '2026-7');
-        await page.evaluate(() => {
-            // @ts-ignore
-            window.showCategoryDetails('Alimentação', '2026-7');
-        });
-
-        await expect(page.locator('#kpi-cat-atual')).toContainText('400,00');
-        await expect(page.locator('#kpi-cat-media')).toContainText('300,00');
-    });
-
-    test('6. Variação Percentual Acima da Média (+33.3%): gasto atual > média histórica', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            transactions: [
-                {
-                    id: 'tx-laz-ago',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-10',
-                    descricao: 'Cinema e Jantar',
-                    valor: 400.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Lazer'
-                },
-                {
-                    id: 'tx-laz-jul',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-07-15',
-                    descricao: 'Jogos',
-                    valor: 200.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Lazer'
-                }
-            ]
-        });
-
-        // Média = 300, Atual em Agosto = 400 -> Variação = ((400/300) - 1) * 100 = +33.3%
-        await page.selectOption('#monthSelector', '2026-7');
-        await page.evaluate(() => {
-            // @ts-ignore
-            window.showCategoryDetails('Lazer', '2026-7');
-        });
-
-        await expect(page.locator('#kpi-cat-var')).toContainText('+33.3%');
-    });
-
-    test('7. Variação Percentual Abaixo da Média (-33.3%): gasto atual < média histórica', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            transactions: [
-                {
-                    id: 'tx-laz-ago',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-10',
-                    descricao: 'Cinema',
-                    valor: 200.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Lazer'
-                },
-                {
-                    id: 'tx-laz-jul',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-07-15',
-                    descricao: 'Parque',
-                    valor: 400.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Lazer'
-                }
-            ]
-        });
-
-        // Média = 300, Atual em Agosto = 200 -> Variação = ((200/300) - 1) * 100 = -33.3%
-        await page.selectOption('#monthSelector', '2026-7');
-        await page.evaluate(() => {
-            // @ts-ignore
-            window.showCategoryDetails('Lazer', '2026-7');
-        });
-
-        await expect(page.locator('#kpi-cat-var')).toContainText('-33.3%');
-    });
-
-    test('8. Detalhes de categoria sem histórico prévio: não gera NaN ou Infinity', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            transactions: [
-                {
-                    id: 'tx-casa-ago',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-10',
-                    descricao: 'Lâmpadas',
-                    valor: 100.00,
-                    pagamento: 'PIX',
-                    cartao: null,
-                    categoria: 'Casa'
-                }
-            ]
-        });
-
-        await page.selectOption('#monthSelector', '2026-7');
-        await page.evaluate(() => {
-            // @ts-ignore
-            window.showCategoryDetails('Inexistente', '2026-7');
-        });
-
-        await expect(page.locator('#kpi-cat-atual')).toContainText('0,00');
-        await expect(page.locator('#kpi-cat-media')).toContainText('0,00');
-        await expect(page.locator('#kpi-cat-var')).not.toContainText('NaN');
-        await expect(page.locator('#kpi-cat-var')).not.toContainText('Infinity');
     });
 
     test('9. Restante Futuro de Parcelamento no Início (1/3): projeta exatamente 2 parcelas restantes', async ({ page }) => {

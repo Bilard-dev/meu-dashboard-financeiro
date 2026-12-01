@@ -107,11 +107,4 @@ test.describe('Transações - CRUD e Fluxo Real', () => {
         await expect(selectFatura).toHaveValue('2024-5');
     });
 
-    test('6. Cálculo correto do Saldo em Dinheiro Físico (Espécie)', async ({ page }) => {
-        await setupAuthenticatedApp(page);
-
-        // No mock: Saque R$ 200,00 - Gasto em Dinheiro R$ 60,00 = Saldo R$ 140,00
-        await expect(page.locator('#kpi-dinheiro-vivo')).toContainText('140,00');
-    });
-
 });

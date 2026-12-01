@@ -283,7 +283,8 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         });
 
         // Navega para aba Análise de Gastos
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        await page.click('#menuBtn');
+        await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toHaveClass(/active/);
 
         // O dropdown de tags #an_tag deve conter apenas "Trabalho" (e não "RGB" nem "Dell")
@@ -298,33 +299,6 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         const tbody = page.locator('#analiseTableBody');
         await expect(tbody).toContainText('Teclado [RGB]');
         await expect(tbody).not.toContainText('Monitor [Dell]');
-    });
-
-    test('11. Lançamento rápido Mobile preserva colchetes legítimos e tags', async ({ page }) => {
-        const { getTransactions } = await setupAuthenticatedApp(page);
-
-        // Abre o Lançador Rápido Celular
-        const btnMobile = page.getByRole('button', { name: /Lançador Celular/i });
-        await btnMobile.click();
-        await expect(page.locator('#mobileQuickView')).toBeVisible();
-
-        // Preenche dados no mobile
-        await page.locator('#m_descricao').fill('Mousepad [Gamer XXL]');
-        await page.locator('#m_valor').fill('90.00');
-        await page.locator('#m_categoria').selectOption('Lazer');
-        await page.locator('#m_tags').fill('Setup');
-
-        await page.locator('#mobileQuickView button[type="submit"]').click();
-
-        // Confirma que a modal mobile fechou
-        await expect(page.locator('#mobileQuickView')).toBeHidden();
-
-        // Verifica no resumo
-        await expect(page.locator('#resumoExtratoTableBody')).toContainText('[Setup] Mousepad [Gamer XXL]');
-
-        const txs = getTransactions();
-        const created = txs.find(t => t.descricao.includes('Gamer XXL'));
-        expect(created.descricao).toBe('[Setup] Mousepad [Gamer XXL]');
     });
 
 });

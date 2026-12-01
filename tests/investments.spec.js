@@ -7,7 +7,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('1. Aba de Investimentos exibe KPIs calculados corretamente', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
         await expect(page.locator('#tab-investimentos')).toHaveClass(/active/);
 
         // No mock: Aporte 1 = R$ 1500, Aporte 2 = R$ 1000 -> Total = R$ 2500,00
@@ -22,7 +22,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('2. Listagem de aportes de investimentos é renderizada', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         await expect(page.locator('#investTableBody')).toContainText('Aporte Tesouro Direto');
         await expect(page.locator('#investTableBody')).toContainText('Ações Dividendos');
@@ -31,7 +31,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('3. Gráfico de alocação e cards por categoria são renderizados com percentuais corretos', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
         await expect(page.locator('#tab-investimentos')).toHaveClass(/active/);
 
         // Verifica a presença do gráfico de rosca
@@ -73,7 +73,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
             ]
         });
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         // Total = 10.000,00
         await expect(page.locator('#kpi-patrimonio-total')).toContainText('10.000,00');
@@ -105,7 +105,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('5. Tabela consolidada por ativo/subcategoria e evolução mensal dos aportes', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         // Verifica a tabela consolidada
         const summaryRows = page.locator('#investSummaryTableBody tr');
@@ -123,7 +123,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('6. Busca rápida e botão limpar filtros no histórico de investimentos', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         // Busca por "Dividendos"
         await page.locator('#investSearchInput').fill('Dividendos');
@@ -141,7 +141,8 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('7. Lançador próprio de investimentos cadastra novo aporte com Renda Fixa/Variável', async ({ page }) => {
         const { getTransactions } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('#btnToggleInvestForm').click();
         await expect(page.locator('#investFormTitle')).toContainText('Lançar Novo Aporte');
 
         // Preenche o formulário próprio de investimentos
@@ -168,7 +169,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('8. Edição de aporte no histórico direciona para formulário próprio de investimentos', async ({ page }) => {
         const { getTransactions } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         // Clica em editar no primeiro registro (Aporte Tesouro Direto)
         const row = page.locator('#investTableBody tr', { hasText: 'Aporte Tesouro Direto' });
@@ -200,7 +201,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('9. Cancelar edição no lançador de investimentos restaura formulário para modo de criação', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: 'Investimentos' }).click();
+        await page.locator('.nav-tabs').getByRole('button', { name: 'Investimentos' }).click();
 
         const row = page.locator('#investTableBody tr', { hasText: 'Aporte Tesouro Direto' });
         await row.locator('button[title="Editar"]').click();
@@ -211,9 +212,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
         // Clica em Cancelar
         await page.locator('#btnCancelarInvestEdit').click();
 
-        await expect(page.locator('#investFormTitle')).toContainText('Lançar Novo Aporte');
-        await expect(page.locator('#btnSalvarInvest')).toHaveText('Salvar Aporte');
-        await expect(page.locator('#btnCancelarInvestEdit')).toBeHidden();
+        await expect(page.locator('#investFormCard')).toBeHidden();
         await expect(page.locator('#inv_descricao')).toHaveValue('');
         await expect(page.locator('#inv_valor')).toHaveValue('');
     });
@@ -221,7 +220,7 @@ test.describe('Investimentos - Visualização e KPIs', () => {
     test('10. Lançador geral de transações (#tab-novo) NÃO possui opção Investimento no tipo e não lista categorias de investimento', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '➕ Novo Registro' }).click();
+        await page.locator('#tabNovoBtn').click();
         await expect(page.locator('#tab-novo')).toHaveClass(/active/);
 
         // Verifica que #i_tipo não possui a opção Investimento

@@ -355,15 +355,9 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
             ]
         });
 
-        // Setembro/2026 -> Detalhe de categoria
+        // Setembro/2026 -> Despesa na competência de fatura
         await page.selectOption('#monthSelector', '2026-8');
-        await page.evaluate(() => {
-            // @ts-ignore
-            window.showCategoryDetails('Lazer', '2026-8');
-        });
-
-        await expect(page.locator('#categoryDetailsSection')).toBeVisible();
-        await expect(page.locator('#kpi-cat-atual')).toContainText('250,00');
+        await expect(page.locator('#kpi-despesas')).toContainText('250,00');
     });
 
     test('12. Saldo Mensal (Sobra de Caixa) reflete despesas por competência de fatura', async ({ page }) => {

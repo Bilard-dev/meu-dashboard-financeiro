@@ -1,6 +1,6 @@
 // Service Worker - Dashboard Financeiro Pessoal PWA
 // Versão do Cache
-const CACHE_NAME = 'financas-pwa-v50';
+const CACHE_NAME = 'financas-pwa-v51';
 
 // Recursos essenciais da interface (App Shell)
 const STATIC_ASSETS = [
@@ -19,7 +19,6 @@ const STATIC_ASSETS = [
   './src/core/textUtils.js',
   './src/domain/analytics/analyticsEngine.js',
   './src/domain/analytics/extratoSummary.js',
-  './src/domain/cash/cashCalculator.js',
   './src/domain/competence/competenceEngine.js',
   './src/domain/creditCard/invoiceCalculator.js',
   './src/domain/creditSettlement/settlementEngine.js',
@@ -33,7 +32,17 @@ const STATIC_ASSETS = [
   './src/services/subscriptionsService.js',
   './src/services/supabaseClient.js',
   './src/services/transactionsService.js',
-  './src/store/state.js'
+  './src/store/state.js',
+  './src/ui/moduleBridge.js',
+  './src/ui/appCore.js',
+  './src/ui/navigation.js',
+  './src/ui/transactionsController.js',
+  './src/ui/analyticsView.js',
+  './src/ui/dashboardView.js',
+  './src/ui/invoicesView.js',
+  './src/ui/investmentsView.js',
+  './src/ui/forecastView.js',
+  './src/ui/adminView.js'
 ];
 
 // Instalação: pré-carrega os arquivos da interface

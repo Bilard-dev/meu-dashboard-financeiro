@@ -88,18 +88,6 @@ export function insertCatalogItem(tableName, payload) {
 }
 
 /**
- * Insere múltiplos registros em lote em tabela de catálogo (usado no assistente de importação).
- * @param {string} tableName - Nome da tabela de catálogo
- * @param {object[]} payloads - Array de objetos a serem inseridos
- * @returns {Promise<{ data: object[] | null, error: object | null }>}
- */
-export function insertCatalogBatch(tableName, payloads) {
-    return supabaseClient
-        .from(tableName)
-        .insert(payloads);
-}
-
-/**
  * Atualiza um registro de catálogo pelo ID.
  * @param {string} tableName - Nome da tabela de catálogo
  * @param {string} id - ID do registro

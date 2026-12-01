@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readAppFrontendSource } from '../helpers/readAppFrontend.js';
 
 describe('Fase 4.5-C5-E.1 — Consistência da Exclusão Permanente (Schema, Edge Function, Service e UI)', () => {
     const migrationPath = path.resolve('supabase/migrations/20260912100000_fase45_admin_account_deletion.sql');
@@ -24,7 +25,7 @@ describe('Fase 4.5-C5-E.1 — Consistência da Exclusão Permanente (Schema, Edg
     const migrationSql = fs.readFileSync(migrationPath, 'utf8');
     const edgeFunctionTs = fs.readFileSync(edgeFunctionPath, 'utf8');
     const adminServiceJs = fs.readFileSync(adminServicePath, 'utf8');
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const indexHtml = readAppFrontendSource();
     const setupAppJs = fs.readFileSync(setupAppPath, 'utf8');
     const resetsMigrationSql = fs.readFileSync(resetsMigrationPath, 'utf8');
 

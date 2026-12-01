@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readAppFrontendSource } from '../helpers/readAppFrontend.js';
 
 describe('Fase 4.5-C5-C — Redefinicao de Senha, Acoes da Conta e Auditoria', () => {
     const indexPath = path.resolve('index.html');
@@ -14,7 +15,7 @@ describe('Fase 4.5-C5-C — Redefinicao de Senha, Acoes da Conta e Auditoria', (
     assert.ok(fs.existsSync(authServicePath), 'authService.js deve existir');
     assert.ok(fs.existsSync(migrationPath), 'Migration local de auditoria de senha deve existir');
 
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const indexHtml = readAppFrontendSource();
     const adminServiceJs = fs.readFileSync(adminServicePath, 'utf8');
     const authServiceJs = fs.readFileSync(authServicePath, 'utf8');
     const migrationSql = fs.readFileSync(migrationPath, 'utf8');

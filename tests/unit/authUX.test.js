@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readAppFrontendSource } from '../helpers/readAppFrontend.js';
 
 describe('Fase 4.5-C5-J — UX Final de Autenticação e Cadastro', () => {
     const indexPath = path.resolve('index.html');
@@ -15,7 +16,7 @@ describe('Fase 4.5-C5-J — UX Final de Autenticação e Cadastro', () => {
     assert.ok(fs.existsSync(authServicePath), 'src/services/authService.js deve existir');
     assert.ok(fs.existsSync(supabaseClientPath), 'src/services/supabaseClient.js deve existir');
 
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const indexHtml = readAppFrontendSource();
     const authServiceJs = fs.readFileSync(authServicePath, 'utf8');
     const supabaseClientJs = fs.readFileSync(supabaseClientPath, 'utf8');
 

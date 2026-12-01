@@ -30,24 +30,32 @@ test.describe('Smoke Tests - Abertura e Autenticação', () => {
         await expect(page.locator('#kpi-despesas')).toBeVisible();
         await expect(page.locator('#kpi-investimentos')).toBeVisible();
         await expect(page.locator('#kpi-saldo')).toBeVisible();
-        await expect(page.locator('#kpi-dinheiro-vivo')).toBeVisible();
     });
 
     test('4. Navegação entre abas funciona corretamente', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        const tabs = [
+        const primaryTabs = [
             { btn: 'Resumo Geral', panel: '#tab-resumo' },
-            { btn: '📊 Análise de Gastos', panel: '#tab-analise' },
-            { btn: 'Parcelas / Fatura Cartão', panel: '#tab-parcelas' },
-            { btn: '🔮 Previsão Financeira', panel: '#tab-previsao' },
+            { btn: 'Faturas & Parcelas', panel: '#tab-parcelas' },
             { btn: 'Investimentos', panel: '#tab-investimentos' },
-            { btn: '➕ Novo Registro', panel: '#tab-novo' },
-            { btn: '⚙️ Categorias', panel: '#tab-gerenciar-listas' }
+            { btn: '➕ Novo Registro', panel: '#tab-novo' }
         ];
 
-        for (const { btn, panel } of tabs) {
+        for (const { btn, panel } of primaryTabs) {
             await page.getByRole('button', { name: btn }).click();
+            await expect(page.locator(panel)).toHaveClass(/active/);
+        }
+
+        const menuTabs = [
+            { text: 'Previsão Financeira', panel: '#tab-previsao' },
+            { text: 'Análise de Gastos', panel: '#tab-analise' },
+            { text: 'Gerenciar Categorias', panel: '#tab-gerenciar-listas' }
+        ];
+
+        for (const { text, panel } of menuTabs) {
+            await page.click('#menuBtn');
+            await page.click(`#headerMenuList button:has-text("${text}")`);
             await expect(page.locator(panel)).toHaveClass(/active/);
         }
 

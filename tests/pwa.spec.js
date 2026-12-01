@@ -11,7 +11,7 @@ test.describe('PWA & Offline Infrastructure', () => {
 
         // 2. Theme color
         const themeColor = page.locator('meta[name="theme-color"]');
-        await expect(themeColor).toHaveAttribute('content', '#2563eb');
+        await expect(themeColor).toHaveAttribute('content', '#0d1220');
 
         // 3. Apple Touch Icon & mobile web app capability
         const appleIcon = page.locator('link[rel="apple-touch-icon"]');

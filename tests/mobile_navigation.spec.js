@@ -390,10 +390,9 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         await expect(page.locator('.nav-tabs')).toBeHidden();
 
         // Controles essenciais permanecem visíveis
-        await expect(page.locator('#syncBtn')).toBeVisible();
         await expect(page.locator('#privacyToggleBtn')).toBeVisible();
         await expect(page.locator('#monthSelector')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+        await expect(page.locator('#menuBtn')).toBeVisible();
     });
 
     test('15. Preservação integral da experiência desktop (> 768px)', async ({ page }) => {
@@ -412,8 +411,9 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         await expect(page.locator('.nav-tabs')).toBeVisible();
         await expect(page.locator('#tabNovoBtn')).toBeVisible();
 
-        // Navegação por abas tradicional funciona normalmente
-        await page.getByRole('button', { name: /Análise de Gastos/i }).click();
+        // Navegação por menu 3 linhas funciona normalmente
+        await page.click('#menuBtn');
+        await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toBeVisible();
         await expect(page).toHaveURL(/#\/extrato/);
 

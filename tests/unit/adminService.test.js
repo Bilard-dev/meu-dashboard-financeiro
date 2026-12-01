@@ -749,11 +749,10 @@ describe('adminService — getActivitySummary (Unit)', () => {
     });
 });
 
-describe('index.html — Inicialização de Estado da Central Administrativa', () => {
+describe('src/ui/appCore.js — Inicialização de Estado da Central Administrativa', () => {
     it('adminUsersCache e adminSearchTimeout devem ser inicializados no bloco global inicial evitando TDZ', async () => {
-        const fs = await import('node:fs');
-        const path = await import('node:path');
-        const indexHtml = fs.readFileSync(path.resolve('index.html'), 'utf8');
+        const { readAppFrontendSource } = await import('../helpers/readAppFrontend.js');
+        const indexHtml = readAppFrontendSource();
 
         const globalStateBlock = indexHtml.match(/let currentUser = null;[\s\S]*?let charts = {};/);
         assert.ok(globalStateBlock, 'Bloco de estado global inicial deve existir');

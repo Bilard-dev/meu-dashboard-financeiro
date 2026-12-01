@@ -151,8 +151,7 @@
             background: #e2e8f0;
             color: var(--muted);
         }
-        body.light-theme .fatura-section-header,
-        body.light-theme .fatura-hero-header {
+        body.light-theme .fatura-section-header {
             border-bottom: 1px solid var(--line);
         }
         body.light-theme .fatura-modern-table th {
@@ -166,15 +165,11 @@
         body.light-theme .fatura-modern-table tr:hover {
             background: rgba(0, 0, 0, 0.02);
         }
-        body.light-theme .fatura-card-pill,
-        body.light-theme .fatura-cat-pill,
-        body.light-theme .fatura-badge-avista,
         body.light-theme .smart-insight-chip {
             background: #f1f5f9;
             color: var(--text);
         }
         body.light-theme .fatura-cc-progress-bg,
-        body.light-theme .fatura-mini-progress,
         body.light-theme .fatura-parcela-bar,
         body.light-theme .fatura-parcela-segments .fatura-seg:not(.is-filled),
         body.light-theme .smart-insight-progress-bar {
@@ -436,18 +431,6 @@
             font-size: 0.8rem;
         }
 
-        .kpi-detail-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.35rem;
-            color: var(--text-main);
-        }
-
-        .kpi-detail-item:last-child { margin-bottom: 0; }
-        .kpi-detail-label { font-weight: 500; color: var(--text-muted); }
-        .kpi-detail-val { font-weight: 600; }
-
         .chart-card {
             background: var(--card-bg);
             padding: 1.4rem 1.5rem;
@@ -510,17 +493,11 @@
 
         .tag-open { background-color: #fef3c7; color: #b45309; }
         .tag-done { background-color: #d1fae5; color: #047857; }
-        .tag-quitado { background-color: #e0e7ff; color: #3730a3; }
-        .tag-recorrente { background-color: #f3e8ff; color: #6b21a8; }
         .tag-inactive { background-color: #f1f5f9; color: #64748b; }
-        .tag-history { background-color: #ede9fe; color: #6d28d9; }
 
         body.dark-theme .tag-open { background-color: #451a03; color: #fbbf24; }
         body.dark-theme .tag-done { background-color: #064e3b; color: #34d399; }
-        body.dark-theme .tag-quitado { background-color: #1e1b4b; color: #a5b4fc; }
-        body.dark-theme .tag-recorrente { background-color: #3b0764; color: #d8b4fe; }
         body.dark-theme .tag-inactive { background-color: #1e293b; color: #94a3b8; }
-        body.dark-theme .tag-history { background-color: #2e1065; color: #c4b5fd; }
 
         .reset-btn {
             background-color: var(--card-bg);
@@ -545,32 +522,6 @@
             font-weight: 600;
             color: var(--primary);
             padding: 3rem;
-        }
-
-        #categoryDetailsSection {
-            display: none;
-            padding-top: 1rem;
-            border-top: 2px dashed var(--border);
-            margin-top: 1rem;
-        }
-
-        /* AVISOS E METAS */
-        .alert-mini-box {
-            padding: 0.75rem 1rem;
-            border-radius: var(--radius-md);
-            margin-top: 0.6rem;
-            font-size: 0.85rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            border-left: 4px solid var(--warning);
-            background: rgba(245, 158, 11, 0.08);
-            color: var(--text-main);
-        }
-
-        .alert-mini-danger {
-            border-left-color: var(--danger);
-            background: rgba(239, 68, 68, 0.08);
         }
 
         .progress-bar-bg {
@@ -863,27 +814,6 @@
             border-color: var(--danger);
         }
 
-        .quick-chips-container {
-            margin-bottom: 1.2rem;
-        }
-
-        .quick-chips-title {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 0.5rem;
-        }
-
-        .quick-chips {
-            display: flex;
-            gap: 0.5rem;
-            overflow-x: auto;
-            padding-bottom: 0.4rem;
-            scrollbar-width: none;
-        }
-
-        .quick-chips::-webkit-scrollbar { display: none; }
-
         .chip-btn {
             background: var(--input-bg);
             border: 1px solid var(--border);
@@ -940,23 +870,6 @@
         @keyframes modalSlide {
             from { opacity: 0; transform: scale(0.97) translateY(8px); }
             to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.25rem;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 0.75rem;
-        }
-
-        .modal-header h3 {
-            margin: 0;
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--primary);
-            letter-spacing: -0.01em;
         }
 
         /* PREVIEW METRIC CARDS */
@@ -1016,107 +929,6 @@
             font-size: 2rem;
             margin-bottom: 0.5rem;
             opacity: 0.6;
-        }
-
-        /* LANÇADOR RÁPIDO CELULAR / MOBILE BOTTOM SHEET */
-        .mobile-quick-modal {
-            display: none;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            top: auto;
-            max-height: 90vh;
-            max-height: 90dvh;
-            background: var(--card-bg);
-            border-top-left-radius: var(--radius-lg);
-            border-top-right-radius: var(--radius-lg);
-            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.35);
-            z-index: 99990;
-            padding: 1.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px)) 1.25rem;
-            overflow-y: auto;
-            border: 1px solid var(--border);
-            border-bottom: none;
-            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .mobile-quick-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-            padding-bottom: 0.65rem;
-            border-bottom: 1px solid var(--border);
-        }
-
-        /* SELETOR DE TIPO DO LANÇADOR RÁPIDO MOBILE */
-        .quick-type-selector {
-            display: flex;
-            gap: 0.4rem;
-            margin-top: 0.35rem;
-            overflow-x: auto;
-            scrollbar-width: none;
-            padding-bottom: 0.2rem;
-        }
-        .quick-type-selector::-webkit-scrollbar { display: none; }
-        .quick-type-btn {
-            flex: 1 1 0;
-            min-width: fit-content;
-            min-height: 42px;
-            padding: 0.5rem 0.75rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border);
-            background: var(--input-bg);
-            color: var(--text-muted);
-            cursor: pointer;
-            transition: all var(--transition-fast);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.35rem;
-            text-align: center;
-            box-sizing: border-box;
-            user-select: none;
-        }
-        .quick-type-btn:hover {
-            border-color: var(--primary);
-            color: var(--text-main);
-        }
-        .quick-type-btn.active {
-            background: var(--primary);
-            color: #ffffff;
-            border-color: var(--primary);
-            box-shadow: var(--shadow-xs);
-        }
-        .quick-type-btn[data-tipo="Receita"].active {
-            background: var(--success);
-            border-color: var(--success);
-            color: #ffffff;
-        }
-        .quick-type-btn[data-tipo="Saque"].active {
-            background: #d97706;
-            border-color: #d97706;
-            color: #ffffff;
-        }
-
-        @media (min-width: 769px) {
-            .mobile-quick-modal {
-                top: 50%;
-                left: 50%;
-                bottom: auto;
-                right: auto;
-                transform: translate(-50%, -50%);
-                width: 92%;
-                max-width: 520px;
-                max-height: 85vh;
-                border-radius: var(--radius-lg);
-                border: 1px solid var(--border);
-                box-shadow: var(--shadow-lg);
-                padding: 1.5rem;
-                animation: fadeIn 0.2s ease-out;
-            }
         }
 
         .password-hint {
@@ -2036,11 +1848,6 @@
                 padding: 1.15rem 1rem !important;
                 border-bottom-left-radius: 0 !important;
                 border-bottom-right-radius: 0 !important;
-                box-sizing: border-box;
-            }
-
-            .mobile-quick-modal {
-                padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px)) 1rem;
                 box-sizing: border-box;
             }
 
@@ -5061,10 +4868,6 @@
     padding: 0 8px;
 }
 
-.fatura-select-calendar-icon {
-    font-size: 14px;
-}
-
 .fatura-month-select {
     background: transparent;
     border: none;
@@ -5079,15 +4882,6 @@
 .fatura-month-select option {
     background: var(--panel);
     color: var(--text);
-}
-
-/* Toolbar de Filtros */
-.fatura-filter-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 14px;
 }
 
 .fatura-chips-group {
@@ -5160,16 +4954,6 @@
 .fatura-dropdown option {
     background: var(--panel);
     color: var(--text);
-}
-
-.fatura-search-box {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 2px 4px 2px 10px;
 }
 
 .fatura-search-input {
@@ -5353,16 +5137,6 @@
     font-weight: 400;
 }
 
-.fatura-section-count {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--blue);
-    background: rgba(79, 140, 255, 0.12);
-    border: 1px solid rgba(79, 140, 255, 0.25);
-    padding: 2px 8px;
-    border-radius: 999px;
-}
-
 .fatura-filter-active-pill {
     display: inline-flex;
     align-items: center;
@@ -5384,22 +5158,6 @@
     font-weight: 700;
     padding: 0;
     line-height: 1;
-}
-
-.fatura-action-new-btn {
-    background: var(--blue);
-    border: none;
-    color: white;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-
-.fatura-action-new-btn:hover {
-    background: #3b74db;
 }
 
 /* Faixa Única Compacta de Cartões de Crédito */
@@ -5578,93 +5336,10 @@
     background: rgba(255, 255, 255, 0.02);
 }
 
-.fatura-cell-desc {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
 .fatura-desc-text {
     font-size: 13.5px;
     font-weight: 600;
     color: var(--text);
-}
-
-.fatura-cat-pill {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--muted);
-    background: rgba(255, 255, 255, 0.05);
-    padding: 1px 6px;
-    border-radius: 4px;
-    display: inline-block;
-    width: fit-content;
-}
-
-.fatura-card-pill {
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--field);
-    display: inline-block;
-    color: var(--text);
-}
-
-.fatura-badge-parc {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--violet);
-    background: rgba(157, 140, 255, 0.15);
-    border: 1px solid rgba(157, 140, 255, 0.3);
-    padding: 2px 7px;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-.fatura-badge-rec {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--blue);
-    background: rgba(79, 140, 255, 0.15);
-    border: 1px solid rgba(79, 140, 255, 0.3);
-    padding: 2px 7px;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-.fatura-badge-avista {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    background: rgba(255, 255, 255, 0.06);
-    padding: 2px 7px;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-.fatura-mini-progress {
-    width: 60px;
-    height: 3px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-top: 4px;
-}
-
-.fatura-mini-progress i {
-    display: block;
-    height: 100%;
-    background: var(--violet);
-    border-radius: 999px;
-}
-
-.fatura-table-footer {
-    padding: 12px 14px 4px;
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 500;
-    text-align: right;
 }
 
 /* Timeline de Quitação de Parcelamentos */
@@ -5773,31 +5448,6 @@
 }
 .fatura-header-amber-chip svg {
     flex-shrink: 0;
-}
-.fatura-primary-new-btn {
-    background: #4f7df0 !important;
-    color: #ffffff !important;
-    height: 44px !important;
-    border-radius: 10px !important;
-    padding: 0 20px !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    border: none !important;
-    cursor: pointer !important;
-    transition: background 0.15s ease, transform 0.1s ease !important;
-}
-.fatura-primary-new-btn:hover {
-    background: #3d6be0 !important;
-}
-.fatura-primary-new-btn:active {
-    transform: translateY(1px);
-}
-.fatura-primary-new-btn:focus-visible {
-    outline: 2px solid #4f7df0 !important;
-    outline-offset: 2px !important;
 }
 
 /* Mini-KPIs compactos + Busca na mesma linha */

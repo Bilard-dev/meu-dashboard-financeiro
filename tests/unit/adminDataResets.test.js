@@ -435,7 +435,10 @@ describe('Fase 4.5-C5-B / C5-B.1 — adminService wrappers (Unit)', () => {
 describe('Fase 4.5-C5-D — Reset de Dados com Recuperação por 48h (Central Admin UI & Controls)', () => {
     const indexPath = path.resolve('index.html');
     assert.ok(fs.existsSync(indexPath), 'index.html deve existir');
-    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const indexHtml = [
+        fs.readFileSync(indexPath, 'utf8'),
+        ...fs.readdirSync(path.resolve('src/ui')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.resolve('src/ui', f), 'utf8'))
+    ].join('\n');
 
     it('1. modal consulta status do reset automaticamente ao abrir', () => {
         const openModalFn = indexHtml.substring(

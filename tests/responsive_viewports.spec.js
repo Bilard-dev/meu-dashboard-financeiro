@@ -190,10 +190,9 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
         await page.goto('#/dashboard');
 
         // Controles de header essenciais em mobile
-        await expect(page.locator('#syncBtn')).toBeVisible();
         await expect(page.locator('#privacyToggleBtn')).toBeVisible();
         await expect(page.locator('#monthSelector')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+        await expect(page.locator('#menuBtn')).toBeVisible();
 
         // Bottom Navigation ativa em mobile
         const bottomNav = page.locator('#mobileBottomNav');
@@ -213,7 +212,7 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
         await expect(tabsContainer).toBeVisible();
         await expect(page.locator('#tabNovoBtn')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Resumo Geral' })).toBeVisible();
-        await expect(page.getByRole('button', { name: /Análise de Gastos/ })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Faturas & Parcelas' })).toBeVisible();
         await expect(page.getByRole('button', { name: /Parcelas \/ Fatura Cartão/ })).toBeVisible();
         await expect(bottomNav).toBeHidden();
     });

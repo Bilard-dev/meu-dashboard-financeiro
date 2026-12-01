@@ -21,7 +21,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('2. Renderização das 4 colunas no Gerenciador de Catálogos', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         await expect(page.locator('#manageCategoriesList')).toBeVisible();
         await expect(page.locator('#manageSubcategoriesList')).toBeVisible();
@@ -40,7 +40,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('3. Criar nova Categoria via modal', async ({ page }) => {
         const { getCategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCategory').click();
 
         await expect(page.locator('#catalogModal')).toBeVisible();
@@ -61,7 +61,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('4. Bloquear Categoria duplicada por normalização', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCategory').click();
 
         // Tenta cadastrar " alimentação " com espaços e minúsculas
@@ -76,7 +76,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('5. Editar Categoria altera apenas catálogo e preserva transações', async ({ page }) => {
         const { getCategories, getTransactions } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         // Clica em Editar na categoria Alimentação
         const alimRow = page.locator('#manageCategoriesList div:has-text("Alimentação")').first();
@@ -106,7 +106,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('6. Desativar e reativar Categoria (Ativo/Inativo)', async ({ page }) => {
         const { getCategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const alimRow = page.locator('#manageCategoriesList div:has-text("Alimentação")').first();
         // Clica em Desativar
@@ -122,7 +122,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         await expect(catSelect.locator('option[value="Alimentação"]')).toHaveCount(0);
 
         // Retorna e Reativa
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         const alimRowInactive = page.locator('#manageCategoriesList div:has-text("Alimentação")').first();
         await alimRowInactive.locator('button[title="Reativar"]').click();
         await expect(alimRowInactive.locator('button[title="Desativar"]')).toBeVisible();
@@ -138,7 +138,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         const { getCategories } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
         // Cria categoria nova sem usos
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCategory').click();
         await page.locator('#cat_modal_name').fill('Categoria Temporária');
         await page.locator('#btnSaveCatalogModal').click();
@@ -162,7 +162,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('8. Bloqueio de exclusão física de Categoria com usos históricos (oferece desativação)', async ({ page }) => {
         const { getCategories } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         let dialogMessage = '';
         page.once('dialog', async dialog => {
@@ -189,7 +189,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('9. Criar nova Subcategoria vinculada a Categoria Pai', async ({ page }) => {
         const { getSubcategories, getCategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewSubcategory').click();
 
         await expect(page.locator('#catalogModal')).toBeVisible();
@@ -214,7 +214,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('10. Bloquear Subcategoria duplicada na mesma Categoria Pai', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewSubcategory').click();
 
         await page.locator('#cat_modal_name').fill('Supermercado');
@@ -228,7 +228,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('11. Permitir Subcategoria com mesmo nome em Categorias Diferentes', async ({ page }) => {
         const { getSubcategories, getCategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewSubcategory').click();
 
         // Cadastra "Geral" em Transporte
@@ -254,7 +254,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('12. Editar Subcategoria existente', async ({ page }) => {
         const { getSubcategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const subRow = page.locator('#manageSubcategoriesList div:has-text("Restaurante")').first();
         await subRow.locator('button[title="Editar"]').click();
@@ -275,7 +275,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('13. Desativar e reativar Subcategoria', async ({ page }) => {
         const { getSubcategories } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const subRow = page.locator('#manageSubcategoriesList div:has-text("Restaurante")').first();
         await subRow.locator('button[title="Desativar"]').click();
@@ -290,7 +290,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         await expect(page.locator('#i_subcategoria option[value="Restaurante"]')).toHaveCount(0);
 
         // Reativa
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         const subInactive = page.locator('#manageSubcategoriesList div:has-text("Restaurante")').first();
         await subInactive.locator('button[title="Reativar"]').click();
         await expect(subInactive.locator('button[title="Desativar"]')).toBeVisible();
@@ -302,7 +302,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         const { getSubcategories } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
         // Cria subcategoria sem usos
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewSubcategory').click();
         await page.locator('#cat_modal_name').fill('Sub Temporária');
         await page.locator('#cat_modal_parent_id').selectOption({ label: 'Transporte' });
@@ -326,7 +326,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('15. Bloqueio de exclusão física de Subcategoria com usos históricos', async ({ page }) => {
         const { getSubcategories } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         let dialogMessage = '';
         page.once('dialog', async dialog => {
@@ -350,7 +350,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('16. Criar novo Cartão de Crédito com fechamento, vencimento e cor', async ({ page }) => {
         const { getCards } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCard').click();
 
         await expect(page.locator('#catalogModalTitle')).toHaveText('Novo Cartão de Crédito');
@@ -372,7 +372,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('17. Bloquear Cartão duplicado por normalização', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCard').click();
 
         await page.locator('#cat_modal_name').fill(' nubank ');
@@ -385,7 +385,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('18. Editar Cartão de Crédito existente', async ({ page }) => {
         const { getCards } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const nubankRow = page.locator('#managePaymentsList div:has-text("Nubank")').first();
         await nubankRow.locator('button[title="Editar"]').click();
@@ -406,7 +406,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('19. Desativar e reativar Cartão de Crédito', async ({ page }) => {
         const { getCards } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const nubankRow = page.locator('#managePaymentsList div:has-text("Nubank")').first();
         await nubankRow.locator('button[title="Desativar"]').click();
@@ -420,7 +420,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         await expect(page.locator('#i_cartao option[value="Nubank"]')).toHaveCount(0);
 
         // Reativa
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         const nubankInactive = page.locator('#managePaymentsList div:has-text("Nubank")').first();
         await nubankInactive.locator('button[title="Reativar"]').click();
         await expect(nubankInactive.locator('button[title="Desativar"]')).toBeVisible();
@@ -432,7 +432,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         const { getCards } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
         // Cria cartão sem usos
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewCard').click();
         await page.locator('#cat_modal_name').fill('Cartão Teste');
         await page.locator('#btnSaveCatalogModal').click();
@@ -455,7 +455,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('21. Bloqueio de exclusão física de Cartão com usos históricos', async ({ page }) => {
         const { getCards } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         let dialogMessage = '';
         page.once('dialog', async dialog => {
@@ -480,7 +480,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('22. Criar nova Tag com cor', async ({ page }) => {
         const { getTags } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewTag').click();
 
         await expect(page.locator('#catalogModalTitle')).toHaveText('Nova Tag');
@@ -499,7 +499,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('23. Bloquear Tag duplicada por normalização', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewTag').click();
 
         await page.locator('#cat_modal_name').fill(' viagem ');
@@ -512,7 +512,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('24. Editar Tag existente', async ({ page }) => {
         const { getTags } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const tagRow = page.locator('#manageTagsList div:has-text("Família")').first();
         await tagRow.locator('button[title="Editar"]').click();
@@ -533,7 +533,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('25. Desativar e reativar Tag', async ({ page }) => {
         const { getTags } = await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         const tagRow = page.locator('#manageTagsList div:has-text("Viagem")').first();
         await tagRow.locator('button[title="Desativar"]').click();
@@ -554,7 +554,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         const { getTags } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
         // Cria tag sem usos
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
         await page.locator('#btnNewTag').click();
         await page.locator('#cat_modal_name').fill('Tag Temporária');
         await page.locator('#btnSaveCatalogModal').click();
@@ -577,7 +577,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('27. Bloqueio de exclusão física de Tag com usos históricos', async ({ page }) => {
         const { getTags } = await setupAuthenticatedApp(page, { autoAcceptDialogs: false });
 
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Gerenciar Categorias")');
 
         let dialogMessage = '';
         page.once('dialog', async dialog => {
@@ -596,44 +596,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     });
 
     // ==========================================
-    // 6. ASSISTENTE DE IMPORTAÇÃO
-    // ==========================================
-    test('28. Assistente de Importação abre modal com itens históricos e pré-seleções seguras', async ({ page }) => {
-        await setupAuthenticatedApp(page);
-
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
-        await page.locator('button:has-text("✨ Assistente de Importação")').click();
-
-        await expect(page.locator('#assistedImportModal')).toBeVisible();
-        await expect(page.locator('#assistedCategoriesList')).toContainText('Alimentação');
-        await expect(page.locator('#assistedCardsList')).toContainText('Nubank');
-
-        // Confirma que não-cartões como BOLETO aparecem desmarcados por padrão
-        const boletoCheckbox = page.locator('#assistedCardsList label:has-text("BOLETO") input[type="checkbox"]');
-        if (await boletoCheckbox.count() > 0) {
-            expect(await boletoCheckbox.isChecked()).toBe(false);
-        }
-    });
-
-    test('29. Submeter Assistente de Importação cria itens de catálogo sem alterar transações', async ({ page }) => {
-        const { getCategories, getTransactions } = await setupAuthenticatedApp(page);
-
-        await page.getByRole('button', { name: '⚙️ Categorias' }).click();
-        await page.locator('button:has-text("✨ Assistente de Importação")').click();
-
-        await page.locator('#btnSubmitAssistedImport').click();
-
-        await expect(page.locator('#assistedImportModal')).not.toBeVisible();
-
-        const cats = getCategories();
-        expect(cats.length).toBeGreaterThan(0);
-
-        const trans = getTransactions();
-        expect(trans.length).toBeGreaterThan(0);
-    });
-
-    // ==========================================
-    // 7. CRIAÇÃO RÁPIDA, MOBILE E FORMULÁRIOS
+    // 6. CRIAÇÃO RÁPIDA E FORMULÁRIOS
     // ==========================================
     test('30. Criação rápida de Categoria via formulário Desktop (➕ Adicionar Novo...)', async ({ page }) => {
         const { getCategories } = await setupAuthenticatedApp(page);
@@ -683,25 +646,6 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         expect(padaria.categoria_id).toBe(alimCat.id);
     });
 
-    test('32. Criação rápida no formulário Mobile', async ({ page }) => {
-        const { getCategories } = await setupAuthenticatedApp(page);
-
-        await page.getByRole('button', { name: /Lançador Celular/i }).click();
-        await expect(page.locator('#mobileQuickView')).toBeVisible();
-
-        await page.locator('#m_categoria').selectOption('__NEW__');
-
-        await expect(page.locator('#catalogModal')).toBeVisible();
-        await page.locator('#cat_modal_name').fill('Educação & Cursos');
-        await page.locator('#btnSaveCatalogModal').click();
-
-        await expect(page.locator('#catalogModal')).not.toBeVisible();
-        expect(await page.locator('#m_categoria').inputValue()).toBe('Educação & Cursos');
-
-        const cats = getCategories();
-        expect(cats.some(c => c.nome === 'Educação & Cursos')).toBe(true);
-    });
-
     // ==========================================
     // 8. INTEGRIDADE HISTÓRICA E FILTROS
     // ==========================================
@@ -724,7 +668,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
     test('34. Filtros de Análise & Filtros combinam catálogos e histórico', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
-        await page.getByRole('button', { name: '📊 Análise de Gastos' }).click();
+        await page.click('#menuBtn'); await page.click('#headerMenuList button:has-text("Análise de Gastos")');
 
         const anCat = page.locator('#an_categoria');
         await expect(anCat).toBeVisible();

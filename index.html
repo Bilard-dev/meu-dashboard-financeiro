@@ -227,12 +227,15 @@
                     </button>
                     <div class="menu-list" id="headerMenuList">
                         <button type="button" onclick="switchTab('novo'); closeHeaderMenu();">➕ Novo lançamento</button>
+                        <button type="button" onclick="switchTab('previsao'); closeHeaderMenu();">🔮 Previsão Financeira</button>
+                        <button type="button" onclick="switchTab('analise'); closeHeaderMenu();">📊 Análise de Gastos</button>
+                        <button type="button" id="menuAdminBtn" style="display:none;" onclick="switchTab('admin'); closeHeaderMenu();">🛡️ Central Admin</button>
+                        <hr>
                         <button type="button" id="menuPrivacyBtn" onclick="togglePrivacy(); closeHeaderMenu();">👁️ <span id="menuPrivacyText">Ocultar valores</span></button>
                         <button type="button" id="menuThemeBtn" onclick="toggleTheme(); closeHeaderMenu();">☀️ <span id="menuThemeText">Modo Claro</span></button>
                         <button type="button" onclick="manualSync(); closeHeaderMenu();" id="syncBtn">🔄 Sincronizar dados</button>
                         <button type="button" onclick="switchTab('gerenciar-listas'); closeHeaderMenu();">⚙️ Gerenciar Categorias</button>
                         <button type="button" onclick="switchTab('conta'); closeHeaderMenu();">🔒 Minha Conta & Tema</button>
-                        <button type="button" id="menuAdminBtn" style="display:none;" onclick="switchTab('admin'); closeHeaderMenu();">🛡️ Central Admin</button>
                         <hr>
                         <button type="button" class="danger" onclick="logout()">🚪 Sair</button>
                     </div>
@@ -245,10 +248,10 @@
         <nav class="nav-tabs" id="tabs">
             <button class="tab-btn active on" onclick="switchTab('resumo')">Resumo Geral</button>
             <button class="tab-btn" onclick="switchTab('parcelas')">Faturas & Parcelas<span style="display:inline-block; width:0; height:0; font-size:0; line-height:0; overflow:hidden; opacity:0;">Parcelas / Fatura Cartão</span></button>
-            <button class="tab-btn" onclick="switchTab('previsao')">🔮 Previsão Financeira</button>
             <button class="tab-btn" onclick="switchTab('investimentos')">Investimentos</button>
-            <button class="tab-btn" onclick="switchTab('analise')">📊 Análise de Gastos</button>
-            <!-- Botões secundários mantidos ocultos para compatibilidade com seletores de testes -->
+            <!-- Botões secundários movidos para o menu ☰ e mantidos ocultos para compatibilidade de rotas/testes -->
+            <button class="tab-btn" id="tabPrevisaoBtn" style="display:none;" onclick="switchTab('previsao')">🔮 Previsão Financeira</button>
+            <button class="tab-btn" id="tabAnaliseBtn" style="display:none;" onclick="switchTab('analise')">📊 Análise de Gastos</button>
             <button class="tab-btn" id="tabCategoriasBtn" style="position:absolute; opacity:0; pointer-events:auto; width:1px; height:1px; overflow:hidden;" onclick="switchTab('gerenciar-listas')">⚙️ Categorias</button>
             <button class="tab-btn" id="tabContaBtn" style="display:none;" onclick="switchTab('conta')">🔒 Minha Conta</button>
             <button class="tab-btn admin" id="tabAdminBtn" onclick="switchTab('admin')" style="display: none;">🛡️ Central Admin</button>
@@ -2757,7 +2760,7 @@
                 // CASO A: Administrador possui acesso ao aplicativo para gerenciar o sistema
                 if (isAdmin) {
                     const tabAdminBtn = document.getElementById('tabAdminBtn');
-                    if (tabAdminBtn) tabAdminBtn.style.display = 'inline-flex';
+                    if (tabAdminBtn) tabAdminBtn.style.display = 'none';
                     const menuAdminBtn = document.getElementById('menuAdminBtn');
                     if (menuAdminBtn) menuAdminBtn.style.display = 'block';
 

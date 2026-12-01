@@ -191,7 +191,20 @@
     <div id="appView" style="display: none;">
         <header>
             <div class="brand">Painel Financeiro</div>
-            
+
+            <!-- NAVEGAÇÃO ENXUTA NA MESMA LINHA (DESKTOP) -->
+            <nav class="nav-tabs" id="tabs">
+                <button class="tab-btn active on" onclick="switchTab('resumo')">Resumo Geral</button>
+                <button class="tab-btn" onclick="switchTab('parcelas')">Faturas & Parcelas<span style="display:inline-block; width:0; height:0; font-size:0; line-height:0; overflow:hidden; opacity:0;">Parcelas / Fatura Cartão</span></button>
+                <button class="tab-btn" onclick="switchTab('investimentos')">Investimentos</button>
+                <!-- Botões secundários movidos para o menu ☰ e mantidos ocultos para compatibilidade de rotas/testes -->
+                <button class="tab-btn" id="tabPrevisaoBtn" style="display:none;" onclick="switchTab('previsao')">🔮 Previsão Financeira</button>
+                <button class="tab-btn" id="tabAnaliseBtn" style="display:none;" onclick="switchTab('analise')">📊 Análise de Gastos</button>
+                <button class="tab-btn" id="tabCategoriasBtn" style="position:absolute; opacity:0; pointer-events:auto; width:1px; height:1px; overflow:hidden;" onclick="switchTab('gerenciar-listas')">⚙️ Categorias</button>
+                <button class="tab-btn" id="tabContaBtn" style="display:none;" onclick="switchTab('conta')">🔒 Minha Conta</button>
+                <button class="tab-btn admin" id="tabAdminBtn" onclick="switchTab('admin')" style="display: none;">🛡️ Central Admin</button>
+            </nav>
+
             <!-- Controle de Mês Compacto com Select Integrado -->
             <div class="month">
                 <button type="button" id="prevMonthBtn" onclick="changeMonthOffset(-1)" aria-label="Mês anterior">
@@ -243,19 +256,6 @@
             </div>
 
         </header>
-
-        <!-- NAVEGAÇÃO ENXUTA (ETAPA 3) -->
-        <nav class="nav-tabs" id="tabs">
-            <button class="tab-btn active on" onclick="switchTab('resumo')">Resumo Geral</button>
-            <button class="tab-btn" onclick="switchTab('parcelas')">Faturas & Parcelas<span style="display:inline-block; width:0; height:0; font-size:0; line-height:0; overflow:hidden; opacity:0;">Parcelas / Fatura Cartão</span></button>
-            <button class="tab-btn" onclick="switchTab('investimentos')">Investimentos</button>
-            <!-- Botões secundários movidos para o menu ☰ e mantidos ocultos para compatibilidade de rotas/testes -->
-            <button class="tab-btn" id="tabPrevisaoBtn" style="display:none;" onclick="switchTab('previsao')">🔮 Previsão Financeira</button>
-            <button class="tab-btn" id="tabAnaliseBtn" style="display:none;" onclick="switchTab('analise')">📊 Análise de Gastos</button>
-            <button class="tab-btn" id="tabCategoriasBtn" style="position:absolute; opacity:0; pointer-events:auto; width:1px; height:1px; overflow:hidden;" onclick="switchTab('gerenciar-listas')">⚙️ Categorias</button>
-            <button class="tab-btn" id="tabContaBtn" style="display:none;" onclick="switchTab('conta')">🔒 Minha Conta</button>
-            <button class="tab-btn admin" id="tabAdminBtn" onclick="switchTab('admin')" style="display: none;">🛡️ Central Admin</button>
-        </nav>
 
         <div id="loading" class="loading" style="display: none;">Conectando ao Supabase...</div>
 

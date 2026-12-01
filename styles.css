@@ -4039,24 +4039,29 @@
         header {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 0 6px;
-            margin-bottom: 4px;
+            justify-content: flex-start;
+            gap: 14px;
+            padding: 10px 0 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: nowrap;
         }
         .header-actions {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-left: auto;
+            margin-left: 0;
+            flex-shrink: 0;
         }
         .brand {
             font-weight: 800;
             font-size: 18px;
             line-height: 1.2;
             letter-spacing: -0.02em;
-            margin-right: auto;
+            margin-right: 4px;
+            white-space: nowrap;
             color: var(--text);
+            flex-shrink: 0;
         }
         .brand small {
             display: block;
@@ -4073,6 +4078,8 @@
             border: 1px solid var(--line);
             border-radius: 10px;
             overflow: hidden;
+            margin-left: auto;
+            flex-shrink: 0;
         }
         .month button {
             padding: 8px 12px;
@@ -4286,18 +4293,22 @@
         }
         .nav-tabs {
             display: flex;
-            gap: 6px;
+            align-items: center;
+            gap: 4px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            padding: 3px;
+            margin-bottom: 0;
             border-bottom: 1px solid var(--line);
-            padding-bottom: 6px;
-            margin-bottom: 14px;
-            overflow-x: auto;
+            flex-shrink: 0;
         }
         .nav-tabs .tab-btn {
-            padding: 7px 14px;
+            padding: 6px 13px;
             color: var(--muted);
             font-weight: 600;
-            font-size: 13px;
-            border-radius: 10px;
+            font-size: 12.5px;
+            border-radius: 8px;
             white-space: nowrap;
             background: transparent;
             border: 0;
@@ -4306,11 +4317,32 @@
         }
         .nav-tabs .tab-btn:hover {
             color: var(--text);
-            background: #ffffff06;
+            background: rgba(255, 255, 255, 0.05);
         }
         .nav-tabs .tab-btn.active, .nav-tabs .tab-btn.on {
             background: var(--blue);
             color: #fff;
+        }
+        body.light-theme .nav-tabs {
+            background: #f1f5f9;
+            border-color: var(--line);
+        }
+        body.light-theme .nav-tabs .tab-btn:hover {
+            background: rgba(15, 23, 42, 0.05);
+        }
+        @media (max-width: 1100px) and (min-width: 769px) {
+            #appView > header {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            #appView > header .nav-tabs {
+                order: 3;
+                width: 100%;
+                justify-content: flex-start;
+            }
+            #appView > header .month {
+                margin-left: auto;
+            }
         }
         .nav-tabs .tab-btn.admin {
             color: var(--blue);

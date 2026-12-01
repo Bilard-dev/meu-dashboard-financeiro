@@ -5044,7 +5044,8 @@
     transition: border-color 0.15s ease, background 0.15s ease;
     position: relative;
     overflow: hidden;
-    flex: 0 1 auto;
+    flex: 1 1 190px;
+    min-width: 0;
     color: inherit;
     font-family: inherit;
 }

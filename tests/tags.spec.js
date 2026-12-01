@@ -16,7 +16,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.locator('#i_descricao').fill('Mercado Sem Tags');
         await page.locator('#i_valor').fill('150.00');
         await page.locator('#i_categoria').selectOption('Alimentação');
-        await page.locator('#i_tags').fill('');
+        if (await page.locator('#i_tags').isVisible()) await page.locator('#i_tags').fill('');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -36,7 +36,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.locator('#i_descricao').fill('Farmácia Remédios');
         await page.locator('#i_valor').fill('80.00');
         await page.locator('#i_categoria').selectOption('Saúde');
-        await page.locator('#i_tags').fill('Essencial');
+        if (await page.locator('#addTagBtn').isVisible()) await page.locator('#addTagBtn').click(); await page.locator('#i_tags').fill('Essencial');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -56,7 +56,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.locator('#i_descricao').fill('Supermercado Mensal');
         await page.locator('#i_valor').fill('450.00');
         await page.locator('#i_categoria').selectOption('Alimentação');
-        await page.locator('#i_tags').fill('Essencial, Casa, Mensal');
+        if (await page.locator('#addTagBtn').isVisible()) await page.locator('#addTagBtn').click(); await page.locator('#i_tags').fill('Essencial, Casa, Mensal');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -76,7 +76,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.locator('#i_descricao').fill('Livro [Edição Especial]');
         await page.locator('#i_valor').fill('120.00');
         await page.locator('#i_categoria').selectOption('Lazer');
-        await page.locator('#i_tags').fill('');
+        if (await page.locator('#i_tags').isVisible()) await page.locator('#i_tags').fill('');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -96,7 +96,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.locator('#i_descricao').fill('Jogo [Edição de Colecionador]');
         await page.locator('#i_valor').fill('350.00');
         await page.locator('#i_categoria').selectOption('Lazer');
-        await page.locator('#i_tags').fill('Lazer, Games');
+        if (await page.locator('#addTagBtn').isVisible()) await page.locator('#addTagBtn').click(); await page.locator('#i_tags').fill('Lazer, Games');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -126,7 +126,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         });
 
         // Clica em Editar
-        await page.locator('#resumoExtratoTableBody tr').first().locator('button[title="Editar"]').click();
+        await page.locator('#resumoExtratoTableBody tr.tx-row').first().locator('button[title="Editar"]').click();
 
         // O campo descrição deve conter exatamente "Livro [Edição Especial]" e tags vazio
         await expect(page.locator('#i_descricao')).toHaveValue('Livro [Edição Especial]');
@@ -165,7 +165,7 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         });
 
         // Clica em Editar
-        await page.locator('#resumoExtratoTableBody tr').first().locator('button[title="Editar"]').click();
+        await page.locator('#resumoExtratoTableBody tr.tx-row').first().locator('button[title="Editar"]').click();
 
         // O campo descrição deve conter "Jogo [Edição de Colecionador]" e tags "Lazer"
         await expect(page.locator('#i_descricao')).toHaveValue('Jogo [Edição de Colecionador]');
@@ -201,10 +201,10 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
             ]
         });
 
-        await page.locator('#resumoExtratoTableBody tr').first().locator('button[title="Editar"]').click();
+        await page.locator('#resumoExtratoTableBody tr.tx-row').first().locator('button[title="Editar"]').click();
 
         // Limpa o campo de tags
-        await page.locator('#i_tags').fill('');
+        if (await page.locator('#i_tags').isVisible()) await page.locator('#i_tags').fill('');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);

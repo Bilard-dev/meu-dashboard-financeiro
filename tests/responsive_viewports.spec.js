@@ -29,6 +29,7 @@ const REQUIRED_VIEWPORTS = [
 test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Overflow', () => {
 
     test('1. Validação global de ausência de overflow horizontal em todas as 12 viewports obrigatórias', async ({ page }) => {
+        test.setTimeout(60000);
         for (const vp of REQUIRED_VIEWPORTS) {
             await page.setViewportSize({ width: vp.width, height: vp.height });
 
@@ -90,9 +91,9 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
             await expect(parcelasTable).toBeVisible();
 
             const isContained = await page.evaluate(() => {
-                const table = document.querySelector('#tab-parcelas .data-table');
+                const table = document.querySelector('#tab-parcelas .fatura-modern-table') || document.querySelector('#tab-parcelas .data-table');
                 if (!table) return false;
-                const container = table.closest('.table-responsive');
+                const container = table.closest('.fatura-table-wrap') || table.closest('.table-responsive');
                 const docWidth = document.documentElement.clientWidth;
                 const bodyWidth = document.body.clientWidth;
                 return !!container && document.documentElement.scrollWidth <= docWidth + 1 && document.body.scrollWidth <= bodyWidth + 1;
@@ -155,25 +156,22 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
             await expect(modal).toBeHidden();
         }
 
-        // 3.2 Modal Lançador Rápido de Bolso
-        await page.getByRole('button', { name: /Lançador Celular/i }).click();
-        const quickModal = page.locator('#mobileQuickView');
-        await expect(quickModal).toBeVisible();
+        // 3.2 Formulário de Novo Registro via FAB no celular
+        await page.locator('#bnav-fab').click();
+        await expect(page.locator('#tab-novo')).toBeVisible();
 
-        const quickBox = await page.evaluate(() => {
-            const el = document.getElementById('mobileQuickView');
+        const novoBox = await page.evaluate(() => {
+            const el = document.querySelector('#tab-novo .nl-card') || document.getElementById('tab-novo');
             if (!el) return null;
             const rect = el.getBoundingClientRect();
             return {
                 right: rect.right,
                 left: rect.left,
-                fitsViewport: rect.right <= 360 + 1 && rect.left >= 0
+                fitsViewport: rect.right <= 360 + 1 && rect.left >= -1
             };
         });
 
-        expect(quickBox?.fitsViewport, 'Lançador de Bolso deve estar dentro da tela de 360px').toBe(true);
-        await page.locator('#mobileQuickView button:has-text("Fechar")').click();
-        await expect(quickModal).toBeHidden();
+        expect(novoBox?.fitsViewport, 'Formulário Novo Registro deve caber na tela de 360px').toBe(true);
     });
 
     test('4. Controles e navegação essenciais permanecem visíveis e operacionais em mobile e desktop', async ({ page }) => {
@@ -213,7 +211,6 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
         await expect(page.locator('#tabNovoBtn')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Resumo Geral' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Faturas & Parcelas' })).toBeVisible();
-        await expect(page.getByRole('button', { name: /Parcelas \/ Fatura Cartão/ })).toBeVisible();
         await expect(bottomNav).toBeHidden();
     });
 

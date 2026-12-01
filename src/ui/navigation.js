@@ -108,7 +108,7 @@ function updateBottomNavActive(tabId) {
 function openMobileMoreSheet() {
     const svgChevron = '<svg viewBox="0 0 24 24" style="width:20px;height:20px;margin-left:auto;color:var(--muted);stroke:currentColor;fill:none;stroke-width:2;"><path d="M9 6l6 6-6 6"/></svg>';
     const html = `
-        <div id="mobileMoreSheet" class="mobile-more-sheet-inner">
+        <div id="mobileMoreSheet" class="mobile-more-sheet-inner" role="dialog" aria-modal="true" aria-label="Mais Opções">
             <div class="sh"><b>Mais Opções</b><span>Navegação e configurações</span></div>
             <button type="button" class="act" onclick="closeMobileSheet(); switchTab('analise');">
                 <span>Análise de Gastos</span>${svgChevron}

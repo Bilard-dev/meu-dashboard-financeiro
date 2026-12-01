@@ -195,6 +195,8 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
         const currentYear = now.getFullYear();
         const currentMonth = now.getMonth();
         const ymCurrent = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+        // Garante dia >= 2 no calendário do browser (Burn Rate exige pelo menos 2 dias no mês)
+        await page.clock.setFixedTime(new Date(currentYear, currentMonth, 15, 12, 0, 0));
 
         await setupAuthenticatedApp(page, {
             transactions: [
@@ -202,7 +204,7 @@ test.describe('Assistente Financeiro de Insights Automáticos 🧠', () => {
                     id: 'tx-burn-1',
                     user_id: mockUser.id,
                     tipo: 'Despesa',
-                    data: `${ymCurrent}-02`,
+                    data: `${ymCurrent}-01`,
                     descricao: 'Supermercado Mensal',
                     valor: 400.00,
                     pagamento: 'PIX',

@@ -71,7 +71,7 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         await expect(page.locator('#bnav-parcelas')).toContainText('Faturas');
 
         await expect(page.locator('#bnav-fab')).toBeVisible();
-        await expect(page.locator('#bnav-fab')).toContainText('➕');
+        await expect(page.locator('#bnav-fab')).toHaveAttribute('aria-label', 'Novo registro');
 
         await expect(page.locator('#bnav-investimentos')).toBeVisible();
         await expect(page.locator('#bnav-investimentos')).toContainText('Investimentos');
@@ -135,7 +135,7 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         await expect(page.locator('#bnav-resumo')).toHaveClass(/active/);
     });
 
-    test('6. FAB Central (+) aciona Lançador Rápido sem alterar Hash nem receber classe active', async ({ page }) => {
+    test('6. FAB Central (+) abre o formulário de Novo Registro sem marcar outro item ativo', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {
             transactions: mockTransactions,
@@ -145,27 +145,14 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         });
 
         await page.goto('#/dashboard');
-        const initialUrl = page.url();
-
-        // Clica no botão central '+'
         await page.locator('#bnav-fab').click();
 
-        // Modal do lançador rápido abre
-        const quickModal = page.locator('#mobileQuickView');
-        await expect(quickModal).toBeVisible();
-
-        // URL não foi alterada e FAB não possui classe active
-        expect(page.url()).toBe(initialUrl);
+        await expect(page.locator('#tab-novo')).toBeVisible();
+        await expect(page).toHaveURL(/#\/novo/);
         await expect(page.locator('#bnav-fab')).not.toHaveClass(/active/);
-        await expect(page.locator('#bnav-resumo')).toHaveClass(/active/);
-
-        // Fecha o lançador rápido
-        await quickModal.getByRole('button', { name: /Fechar/i }).click();
-        await expect(quickModal).toBeHidden();
-        await expect(page.locator('#tab-resumo')).toBeVisible();
     });
 
-    test('7. Fechamento do Lançador Rápido preserva a aba ativa anterior', async ({ page }) => {
+    test('7. Retornar do formulário Novo Registro via Bottom Nav restaura a aba desejada', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {
             transactions: mockTransactions,
@@ -174,26 +161,19 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
             cartoes: mockCartoes
         });
 
-        // Abre aba de Faturas
         await page.goto('#/faturas');
         await expect(page.locator('#bnav-parcelas')).toHaveClass(/active/);
 
-        // Abre Lançador Rápido
         await page.locator('#bnav-fab').click();
-        const quickModal = page.locator('#mobileQuickView');
-        await expect(quickModal).toBeVisible();
+        await expect(page.locator('#tab-novo')).toBeVisible();
 
-        // Fecha Lançador Rápido
-        await quickModal.getByRole('button', { name: /Fechar/i }).click();
-        await expect(quickModal).toBeHidden();
-
-        // Permanece na aba Faturas com estado ativo intacto
+        await page.locator('#bnav-parcelas').click();
         await expect(page.locator('#tab-parcelas')).toBeVisible();
         await expect(page.locator('#bnav-parcelas')).toHaveClass(/active/);
         await expect(page).toHaveURL(/#\/(parcelas|faturas)/);
     });
 
-    test('8. Botão Mais abre Bottom Sheet e exibe overlay com acessibilidade correta', async ({ page }) => {
+    test('8. Botão Mais abre Bottom Sheet (#sbg) com atalhos secundários', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {
             transactions: mockTransactions,
@@ -203,19 +183,13 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         });
 
         const maisBtn = page.locator('#bnav-mais');
-        const sheet = page.locator('#mobileMoreSheet');
-        const overlay = page.locator('#mobileMoreSheetOverlay');
+        const sbg = page.locator('#sbg');
 
-        await expect(sheet).toBeHidden();
-        await expect(overlay).toBeHidden();
-        await expect(maisBtn).toHaveAttribute('aria-expanded', 'false');
-
-        // Clica em Mais
+        await expect(sbg).not.toHaveClass(/open/);
         await maisBtn.click();
 
-        await expect(sheet).toBeVisible();
-        await expect(overlay).toBeVisible();
-        await expect(maisBtn).toHaveAttribute('aria-expanded', 'true');
+        await expect(sbg).toHaveClass(/open/);
+        await expect(page.locator('#mobileMoreSheet')).toBeVisible();
     });
 
     test('9. Rotas secundárias no menu Mais navegam para abas corretas e ativam o item Mais', async ({ page }) => {
@@ -227,52 +201,40 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
             cartoes: mockCartoes
         });
 
-        // 9.1 Extrato & Análise
+        // 9.1 Análise de Gastos
         await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Extrato/i }).click();
+        await page.locator('#mobileMoreSheet').getByRole('button', { name: /Análise de Gastos/i }).click();
         await expect(page.locator('#tab-analise')).toBeVisible();
         await expect(page).toHaveURL(/#\/(analise|extrato)/);
         await expect(page.locator('#bnav-mais')).toHaveClass(/active/);
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
+        await expect(page.locator('#sbg')).not.toHaveClass(/open/);
 
         // 9.2 Previsão
         await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Previsão/i }).click();
+        await page.locator('#mobileMoreSheet').getByRole('button', { name: /Previsão/i }).click();
         await expect(page.locator('#tab-previsao')).toBeVisible();
         await expect(page).toHaveURL(/#\/previsao/);
         await expect(page.locator('#bnav-mais')).toHaveClass(/active/);
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
+        await expect(page.locator('#sbg')).not.toHaveClass(/open/);
 
-        // 9.3 Assinaturas & Agendados (removido da interface)
+        // 9.3 Categorias
         await page.locator('#bnav-mais').click();
-        await expect(page.locator('#mobileMoreSheet').getByRole('button', { name: /Assinaturas & Agendados/i })).toHaveCount(0);
-
-        // 9.4 Categorias
-        await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Categorias/i }).click();
+        await page.locator('#mobileMoreSheet').getByRole('button', { name: /Categorias/i }).click();
         await expect(page.locator('#tab-gerenciar-listas')).toBeVisible();
         await expect(page).toHaveURL(/#\/configuracoes/);
         await expect(page.locator('#bnav-mais')).toHaveClass(/active/);
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
+        await expect(page.locator('#sbg')).not.toHaveClass(/open/);
 
-        // 9.5 Minha Conta
+        // 9.4 Minha Conta
         await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Minha Conta/i }).click();
+        await page.locator('#mobileMoreSheet').getByRole('button', { name: /Minha Conta/i }).click();
         await expect(page.locator('#tab-conta')).toBeVisible();
         await expect(page).toHaveURL(/#\/conta/);
         await expect(page.locator('#bnav-mais')).toHaveClass(/active/);
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
-
-        // 9.6 Confirma exatamente 7 atalhos no menu Mais Opções para usuário comum (Central Admin oculta)
-        await page.locator('#bnav-mais').click();
-        await expect(page.locator('#mobileMoreSheet .mobile-more-grid .mobile-more-btn:visible')).toHaveCount(6);
-        await expect(page.locator('#mobileMoreAdminBtn')).toBeHidden();
-        await expect(page.locator('#mobileMoreSheet').getByRole('button', { name: /Metas/i })).toHaveCount(0);
-        await expect(page.locator('#mobileMoreSheet').getByRole('button', { name: /Novo Registro Completo/i })).toHaveCount(0);
-        await page.locator('#mobileMoreSheetOverlay').click({ position: { x: 5, y: 5 } });
+        await expect(page.locator('#sbg')).not.toHaveClass(/open/);
     });
 
-    test('10. Fechamento do Bottom Sheet por clique no botão Fechar (✕), clique no overlay e tecla ESC', async ({ page }) => {
+    test('10. Fechamento do Bottom Sheet por clique no backdrop (#sbg) e tecla ESC', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {
             transactions: mockTransactions,
@@ -281,32 +243,22 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
             cartoes: mockCartoes
         });
 
-        const sheet = page.locator('#mobileMoreSheet');
-        const overlay = page.locator('#mobileMoreSheetOverlay');
+        const sbg = page.locator('#sbg');
 
-        // 10.1 Fechamento por botão ✕
+        // 10.1 Fechamento por clique no backdrop
         await page.locator('#bnav-mais').click();
-        await expect(sheet).toBeVisible();
-        await sheet.getByRole('button', { name: /Fechar menu/i }).click();
-        await expect(sheet).toBeHidden();
-        await expect(overlay).toBeHidden();
+        await expect(sbg).toHaveClass(/open/);
+        await sbg.click({ position: { x: 10, y: 10 } });
+        await expect(sbg).not.toHaveClass(/open/);
 
-        // 10.2 Fechamento por clique no overlay
+        // 10.2 Fechamento por tecla Escape
         await page.locator('#bnav-mais').click();
-        await expect(sheet).toBeVisible();
-        await overlay.click({ position: { x: 10, y: 10 } });
-        await expect(sheet).toBeHidden();
-        await expect(overlay).toBeHidden();
-
-        // 10.3 Fechamento por tecla Escape
-        await page.locator('#bnav-mais').click();
-        await expect(sheet).toBeVisible();
+        await expect(sbg).toHaveClass(/open/);
         await page.keyboard.press('Escape');
-        await expect(sheet).toBeHidden();
-        await expect(overlay).toBeHidden();
+        await expect(sbg).not.toHaveClass(/open/);
     });
 
-    test('11. Ações Rápidas no menu Mais: Modo Privacidade e Sincronização funcionam e fecham o menu', async ({ page }) => {
+    test('11. Ações Rápidas no menu do Header Mobile (#menuBtn): Tema e Sincronização funcionam e fecham o sheet', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await setupAuthenticatedApp(page, {
             transactions: mockTransactions,
@@ -315,17 +267,10 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
             cartoes: mockCartoes
         });
 
-        // 11.1 Alternar Modo Privacidade
-        await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Alternar Modo Privacidade/i }).click();
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
-        const isPrivacyActive = await page.evaluate(() => window.getPrivacyMode ? window.getPrivacyMode() : false);
-        expect(isPrivacyActive).toBe(true);
-
-        // 11.2 Sincronização manual fecha o menu
-        await page.locator('#bnav-mais').click();
-        await page.getByRole('button', { name: /Sincronizar com Nuvem/i }).click();
-        await expect(page.locator('#mobileMoreSheet')).toBeHidden();
+        await page.locator('#menuBtn').click();
+        await expect(page.locator('#sbg')).toHaveClass(/open/);
+        await page.locator('#sheet').getByRole('button', { name: /Sincronizar/i }).click();
+        await expect(page.locator('#sbg')).not.toHaveClass(/open/);
     });
 
     test('12. Acessibilidade e Atributos ARIA estruturados', async ({ page }) => {
@@ -349,9 +294,11 @@ test.describe('Fase 4.0 — M4.0-B: Navegação Mobile e Bottom Navigation', () 
         await expect(page.locator('#bnav-mais')).toHaveAttribute('aria-haspopup', 'dialog');
 
         // Sheet possui role="dialog" e aria-modal="true"
+        await page.locator('#bnav-mais').click();
         const sheet = page.locator('#mobileMoreSheet');
         await expect(sheet).toHaveAttribute('role', 'dialog');
         await expect(sheet).toHaveAttribute('aria-modal', 'true');
+        await page.keyboard.press('Escape');
     });
 
     test('13. Touch Targets atendem às dimensões mínimas recomendadas (>= 44x44px)', async ({ page }) => {

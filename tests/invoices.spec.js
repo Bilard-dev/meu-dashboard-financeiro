@@ -79,11 +79,11 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         await expect(select).toHaveValue('2026-10');
     });
 
-    test('5. Aba Parcelas / Fatura Cartão projeta faturas e compras parceladas', async ({ page }) => {
+    test('5. Aba Faturas & Parcelas projeta faturas e compras parceladas', async ({ page }) => {
         await setupAuthenticatedApp(page);
 
         // Acessa a aba de parcelas
-        await page.getByRole('button', { name: 'Parcelas / Fatura Cartão' }).click();
+        await page.getByRole('button', { name: 'Faturas & Parcelas' }).click();
         await expect(page.locator('#tab-parcelas')).toHaveClass(/active/);
 
         // Verifica se os KPIs de fatura selecionada e seguinte são renderizados
@@ -190,9 +190,11 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         const rowCadeira = page.locator('#resumoExtratoTableBody tr:has-text("Cadeira Ergonômica")');
         await rowCadeira.locator('button[title="Editar"]').click();
         await expect(page.locator('#formTitle')).toHaveText(/Editar Transação/i);
+        await expect(page.locator('#i_descricao')).toHaveValue('Cadeira Ergonômica');
 
         // Altera a descrição e salva
         await page.locator('#i_descricao').fill('Cadeira Ergonômica Office');
+        await expect(page.locator('#i_descricao')).toHaveValue('Cadeira Ergonômica Office');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -214,9 +216,11 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         const rowNotebook = page.locator('#resumoExtratoTableBody tr:has-text("Notebook Trabalho")');
         await rowNotebook.locator('button[title="Editar"]').click();
         await expect(page.locator('#formTitle')).toHaveText(/Editar Transação/i);
+        await expect(page.locator('#i_descricao')).toHaveValue('Notebook Trabalho');
 
         // Edita a descrição e salva
         await page.locator('#i_descricao').fill('Notebook Trabalho Dell');
+        await expect(page.locator('#i_descricao')).toHaveValue('Notebook Trabalho Dell');
         await page.locator('#btnSalvar').click();
 
         await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
@@ -277,8 +281,8 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         expect(compras[1]).not.toBeNull();
         expect(compras[0]).not.toBe(compras[1]);
 
-        // 4. Acessa a aba "Parcelas / Fatura Cartão" e confirma que AMBAS aparecem na tabela sem sobregravação
-        await page.getByRole('button', { name: 'Parcelas / Fatura Cartão' }).click();
+        // 4. Acessa a aba "Faturas & Parcelas" e confirma que AMBAS aparecem na tabela sem sobregravação
+        await page.getByRole('button', { name: 'Faturas & Parcelas' }).click();
         await expect(page.locator('#tab-parcelas')).toHaveClass(/active/);
 
         const rowsML = page.locator('#parcelasTableBody tr:has-text("Mercado Livre")');
@@ -295,7 +299,7 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         await expect(rowNotebook).toBeVisible();
 
         // Clica no botão de excluir (lixeira)
-        await rowNotebook.locator('button[title="Excluir"]').click();
+        await rowNotebook.locator('button[title*="Excluir"]').click();
 
         // Confirma que o Toast de sucesso é exibido
         await expect(page.locator('#toastContainer')).toContainText(/Lançamento excluído com sucesso!/i);

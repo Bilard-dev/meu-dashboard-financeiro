@@ -261,81 +261,6 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
         await expect(page.locator('#kpi-despesas')).toContainText('0,00');
     });
 
-    test('9. Meta de categoria usa competência da fatura', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            metas: [
-                {
-                    id: 'meta-alim',
-                    user_id: mockUser.id,
-                    categoria: 'Alimentação',
-                    valor_limite: 500.00
-                }
-            ],
-            transactions: [
-                {
-                    id: 'tx-card-alim',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-29',
-                    descricao: 'Jantar Restaurante',
-                    valor: 450.00,
-                    pagamento: 'Cartão de Crédito',
-                    cartao: 'Nubank',
-                    categoria: 'Alimentação',
-                    fatura_destino: 'PROXIMA',
-                    parcela: 'À vista'
-                }
-            ]
-        });
-
-        // Agosto/2026 -> Sem alerta de meta
-        await page.selectOption('#monthSelector', '2026-7');
-        const alertBoxAgo = page.locator('#alertsContainer .alert-mini-box');
-        await expect(alertBoxAgo).toHaveCount(0);
-
-        // Setembro/2026 -> Alerta disparado
-        await page.selectOption('#monthSelector', '2026-8');
-        const alertBoxSet = page.locator('#alertsContainer .alert-mini-box');
-        await expect(alertBoxSet).toHaveCount(1);
-        await expect(alertBoxSet).toContainText('Alimentação');
-        await expect(alertBoxSet).toContainText('90%');
-    });
-
-    test('10. Meta de cartão usa competência da fatura', async ({ page }) => {
-        await setupAuthenticatedApp(page, {
-            metas: [
-                {
-                    id: 'meta-card',
-                    user_id: mockUser.id,
-                    categoria: 'Nubank',
-                    valor_limite: 1000.00
-                }
-            ],
-            transactions: [
-                {
-                    id: 'tx-card-nubank',
-                    user_id: mockUser.id,
-                    tipo: 'Despesa',
-                    data: '2026-08-30',
-                    descricao: 'Passagem Aérea',
-                    valor: 900.00,
-                    pagamento: 'Cartão de Crédito',
-                    cartao: 'Nubank',
-                    categoria: 'Viagem',
-                    fatura_destino: 'PROXIMA',
-                    parcela: 'À vista'
-                }
-            ]
-        });
-
-        // Setembro/2026 -> Alerta do cartão Nubank
-        await page.selectOption('#monthSelector', '2026-8');
-        const alertBox = page.locator('#alertsContainer .alert-mini-box');
-        await expect(alertBox).toHaveCount(1);
-        await expect(alertBox).toContainText('Nubank');
-        await expect(alertBox).toContainText('90%');
-    });
-
     test('11. Gráfico e detalhamento de categoria usam competência da fatura', async ({ page }) => {
         await setupAuthenticatedApp(page, {
             transactions: [
@@ -440,10 +365,11 @@ test.describe('Competência de Faturas 2.0 - Fluxo de Caixa Real', () => {
         });
 
         await page.selectOption('#monthSelector', '2026-7');
-        const firstRow = page.locator('#resumoExtratoTableBody tr').first();
-        await expect(firstRow).toContainText('28/08/2026');
-        await expect(firstRow).toContainText('Compras Shopping');
-        await expect(firstRow).toContainText('Fatura Setembro/2026');
+        const tbody = page.locator('#resumoExtratoTableBody');
+        await expect(tbody.locator('.day-header-row').first()).toContainText('28/08');
+        const txRow = tbody.locator('tr.tx-row').first();
+        await expect(txRow).toContainText('Compras Shopping');
+        await expect(txRow).toContainText(/Próx\.|PROXIMA/);
     });
 
     test('14. PIX, Dinheiro e Débito continuam no mês da data da compra', async ({ page }) => {

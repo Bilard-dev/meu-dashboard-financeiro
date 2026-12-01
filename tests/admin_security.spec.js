@@ -409,9 +409,11 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             }
         });
 
-        // Botão na barra de abas deve estar oculto
-        const tabAdminBtnComum = page.locator('#tabAdminBtn');
+        // Atalho no menu deve estar oculto
+        await page.click('#menuBtn');
+        const tabAdminBtnComum = page.locator('#menuAdminBtn');
         await expect(tabAdminBtnComum).toBeHidden();
+        await page.click('#menuBtn');
 
         // Card na aba conta deve estar oculto
         const adminAccountCardComum = page.locator('#adminAccountCard');
@@ -427,12 +429,12 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             }
         });
 
-        // Botão na barra de abas visível
-        const tabAdminBtn = page.locator('#tabAdminBtn');
+        // Atalho no menu visível
+        await page.click('#menuBtn');
+        const tabAdminBtn = page.locator('#menuAdminBtn');
         await expect(tabAdminBtn).toBeVisible();
 
         // Navega para Minha Conta e verifica card de acesso
-        await page.click('#menuBtn');
         await page.click('#headerMenuList button:has-text("Minha Conta")');
         const adminAccountCard = page.locator('#adminAccountCard');
         await expect(adminAccountCard).toBeVisible();
@@ -469,7 +471,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
         });
 
         // Clica na aba Central Admin
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
         await expect(page.locator('#tab-admin')).toHaveClass(/active/);
 
         // Verifica Cards de Resumo
@@ -513,7 +516,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             }
         });
 
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
 
         // Filtra por status: "pending"
         await page.selectOption('#adminStatusFilter', 'pending');
@@ -551,7 +555,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             autoAcceptDialogs: false
         });
 
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
 
         // Intercepta confirm() para verificar a mensagem e aceitar
         let dialogHandled = false;
@@ -582,7 +587,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             }
         });
 
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
         await expect(page.locator('#tab-admin')).toHaveClass(/active/);
 
         // Verifica Cards de Atividade do Sistema
@@ -605,7 +611,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             }
         });
 
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
 
         const rows = page.locator('#adminUsersTableBody tr');
         await expect(rows).toHaveCount(4);
@@ -664,7 +671,8 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
             });
         });
 
-        await page.click('#tabAdminBtn');
+        await page.click('#menuBtn');
+        await page.click('#menuAdminBtn');
 
         // A listagem de usuários ainda renderiza normalmente com os 4 usuários
         const rows = page.locator('#adminUsersTableBody tr');
@@ -692,7 +700,7 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
         // No mobile, a navegação é feita pelo menu 'Mais Opções' ou rota hash
         await page.click('#bnav-mais');
         await expect(page.locator('#mobileMoreSheet')).toBeVisible();
-        await page.click('#mobileMoreAdminBtn');
+        await page.locator('#mobileMoreSheet button:has-text("Central Admin")').click();
 
         await expect(page.locator('#tab-admin')).toHaveClass(/active/);
 

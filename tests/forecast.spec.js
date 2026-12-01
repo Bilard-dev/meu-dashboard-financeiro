@@ -306,7 +306,7 @@ test.describe('Previsão Financeira 2.0 — Motor & Interface', () => {
         await expect(dashCards).toHaveCount(3);
         await expect(dashCards.nth(0)).toContainText('R$ 300,00');
 
-        await page.click('#dashboardForecastWidget button:has-text("Ver Previsão Completa")');
+        await page.click('#prev2');
         await expect(page.locator('#tab-previsao')).toBeVisible();
     });
 

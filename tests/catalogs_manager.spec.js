@@ -625,6 +625,7 @@ test.describe('Gerenciador Dinâmico de Catálogos 2.0 - Fase 1 Core', () => {
         await page.getByRole('button', { name: '➕ Novo Registro' }).click();
 
         await page.locator('#i_categoria').selectOption('Alimentação');
+        if (await page.locator('#addSubBtn').isVisible()) await page.locator('#addSubBtn').click();
         await page.locator('#i_subcategoria').selectOption('__NEW__');
 
         await expect(page.locator('#catalogModal')).toBeVisible();

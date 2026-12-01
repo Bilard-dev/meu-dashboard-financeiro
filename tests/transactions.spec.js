@@ -19,7 +19,6 @@ test.describe('Transações - CRUD e Fluxo Real', () => {
         await page.locator('#i_valor').fill('79.90');
         await page.locator('#i_pagamento').selectOption('PIX');
         await page.locator('#i_categoria').selectOption('Alimentação');
-        await page.locator('#i_custo').selectOption('Variável');
 
         // Submete o formulário
         await page.locator('#btnSalvar').click();

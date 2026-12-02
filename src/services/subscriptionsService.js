@@ -5,12 +5,53 @@
 
 import { supabaseClient } from './supabaseClient.js';
 import { insertTransactions } from './transactionsService.js';
-import { buildSubscriptionTxDate } from '../domain/subscriptions/subscriptionEngine.js';
+import { buildSubscriptionTxDate, compareYm, parseYm } from '../domain/subscriptions/subscriptionEngine.js';
 
 function isMissingTableError(error) {
     if (!error) return false;
     const msg = String(error.message || '').toLowerCase();
     return error.code === '42P01' || error.code === 'PGRST204' || error.code === 'PGRST205' || msg.includes('does not exist') || msg.includes('could not find the table');
+}
+
+function isMissingColumnError(error, columnName) {
+    if (!error) return false;
+    const msg = String(error.message || '').toLowerCase();
+    const col = String(columnName || '').toLowerCase();
+    if (!col || !msg.includes(col)) return false;
+    return error.code === 'PGRST204' || error.code === '42703' || msg.includes('column') || msg.includes('schema cache');
+}
+
+/**
+ * Monta o payload de transação em 'transacoes' para uma competência específica da assinatura.
+ * Reutilizado tanto pela confirmação mensal quanto pelo backfill de meses anteriores.
+ * @param {object} sub
+ * @param {string} targetYm
+ * @param {string} userId
+ * @param {number|null} [customValor=null]
+ * @returns {object}
+ */
+export function buildSubscriptionTxPayload(sub, targetYm, userId, customValor = null) {
+    const pagamento = sub.pagamento || 'Cartão de Crédito';
+    const isCard = pagamento === 'Cartão de Crédito';
+    const valorFinal = customValor != null && Number(customValor) > 0
+        ? Math.round(Number(customValor) * 100) / 100
+        : Math.round((Number(sub.valor) || 0) * 100) / 100;
+
+    return {
+        user_id: userId,
+        grupo_parcela_id: null,
+        tipo: 'Despesa',
+        data: buildSubscriptionTxDate(targetYm, sub.dia_cobranca),
+        descricao: sub.descricao,
+        valor: valorFinal,
+        pagamento,
+        cartao: isCard ? (sub.cartao || '') : '',
+        fatura_destino: 'ATUAL',
+        parcela: '',
+        categoria: sub.categoria || 'Assinaturas',
+        subcategoria: sub.subcategoria || '',
+        custo: 'Fixo'
+    };
 }
 
 /**
@@ -66,6 +107,9 @@ export async function createSubscription(payload) {
         dia_cobranca: Math.max(1, Math.min(31, parseInt(payload.dia_cobranca, 10) || 1)),
         ativa: payload.ativa !== false
     };
+    if (payload.inicio_mes && parseYm(payload.inicio_mes)) {
+        clean.inicio_mes = payload.inicio_mes;
+    }
 
     if (clean.descricao.length < 2) {
         return { data: null, error: new Error('Informe um nome para a assinatura (mín. 2 caracteres).') };
@@ -78,13 +122,23 @@ export async function createSubscription(payload) {
     }
 
     try {
-        const { data, error } = await supabaseClient
+        let res = await supabaseClient
             .from('assinaturas')
             .insert([clean])
             .select()
             .single();
 
-        return { data: data || null, error: error || null };
+        // Fallback seguro caso o banco remoto ainda não tenha aplicado a coluna opcional inicio_mes
+        if (res.error && clean.inicio_mes && isMissingColumnError(res.error, 'inicio_mes')) {
+            const { inicio_mes: _omit, ...fallbackClean } = clean;
+            res = await supabaseClient
+                .from('assinaturas')
+                .insert([fallbackClean])
+                .select()
+                .single();
+        }
+
+        return { data: res.data || null, error: res.error || null };
     } catch (err) {
         return { data: null, error: err };
     }
@@ -103,7 +157,7 @@ export async function updateSubscription(id, userId, updates) {
     }
 
     try {
-        const { data, error } = await supabaseClient
+        let res = await supabaseClient
             .from('assinaturas')
             .update(updates)
             .eq('id', id)
@@ -111,7 +165,18 @@ export async function updateSubscription(id, userId, updates) {
             .select()
             .single();
 
-        return { data: data || null, error: error || null };
+        if (res.error && Object.prototype.hasOwnProperty.call(updates || {}, 'inicio_mes') && isMissingColumnError(res.error, 'inicio_mes')) {
+            const { inicio_mes: _omit, ...fallbackUpdates } = updates;
+            res = await supabaseClient
+                .from('assinaturas')
+                .update(fallbackUpdates)
+                .eq('id', id)
+                .eq('user_id', userId)
+                .select()
+                .single();
+        }
+
+        return { data: res.data || null, error: res.error || null };
     } catch (err) {
         return { data: null, error: err };
     }
@@ -155,26 +220,7 @@ export async function confirmSubscriptionCharge(sub, targetYm, userId, customVal
         return { error: new Error('Dados inválidos para confirmar cobrança.') };
     }
 
-    const isCard = (sub.pagamento || 'Cartão de Crédito') === 'Cartão de Crédito';
-    const valorFinal = customValor != null && Number(customValor) > 0
-        ? Math.round(Number(customValor) * 100) / 100
-        : Math.round((Number(sub.valor) || 0) * 100) / 100;
-
-    const txPayload = {
-        user_id: userId,
-        grupo_parcela_id: null,
-        tipo: 'Despesa',
-        data: buildSubscriptionTxDate(targetYm, sub.dia_cobranca),
-        descricao: sub.descricao,
-        valor: valorFinal,
-        pagamento: sub.pagamento || 'Cartão de Crédito',
-        cartao: isCard ? (sub.cartao || '') : '',
-        fatura_destino: 'ATUAL',
-        parcela: '',
-        categoria: sub.categoria || 'Assinaturas',
-        subcategoria: sub.subcategoria || '',
-        custo: 'Fixo'
-    };
+    const txPayload = buildSubscriptionTxPayload(sub, targetYm, userId, customValor);
 
     const insertRes = await insertTransactions([txPayload]);
     if (insertRes?.error) {
@@ -183,6 +229,42 @@ export async function confirmSubscriptionCharge(sub, targetYm, userId, customVal
 
     const updRes = await updateSubscription(sub.id, userId, { ultimo_mes_lancado: targetYm });
     return { error: updRes?.error || null };
+}
+
+/**
+ * Lança em lote os meses anteriores/devidos de uma assinatura em 'transacoes'
+ * e atualiza 'ultimo_mes_lancado' se algum mês mais recente tiver sido incluído.
+ *
+ * @param {object} sub
+ * @param {string[]} targetYms - Competências 'YYYY-M' (base 0) a inserir
+ * @param {string} userId
+ * @returns {Promise<{ insertedCount: number, error: object | null }>}
+ */
+export async function backfillSubscriptionMonths(sub, targetYms, userId) {
+    if (!sub || !sub.id || !userId || !Array.isArray(targetYms) || targetYms.length === 0) {
+        return { insertedCount: 0, error: null };
+    }
+
+    const validYms = targetYms.filter(ym => Boolean(parseYm(ym)));
+    if (validYms.length === 0) {
+        return { insertedCount: 0, error: null };
+    }
+
+    const payloads = validYms.map(ym => buildSubscriptionTxPayload(sub, ym, userId));
+    const insertRes = await insertTransactions(payloads);
+    if (insertRes?.error) {
+        return { insertedCount: 0, error: insertRes.error };
+    }
+
+    const maxYm = [...validYms].sort(compareYm).pop();
+    if (maxYm && (!sub.ultimo_mes_lancado || compareYm(maxYm, sub.ultimo_mes_lancado) > 0)) {
+        const updRes = await updateSubscription(sub.id, userId, { ultimo_mes_lancado: maxYm });
+        if (updRes?.error) {
+            return { insertedCount: payloads.length, error: updRes.error };
+        }
+    }
+
+    return { insertedCount: payloads.length, error: null };
 }
 
 /**

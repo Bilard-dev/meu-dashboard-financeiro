@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import {
     parseYm,
     compareYm,
+    ymToHtmlMonth,
+    htmlMonthToYm,
+    formatYmLabel,
     buildSubscriptionTxDate,
     isSubscriptionAlreadyInMonth,
     getPendingSubscriptionsForMonth,
-    getProjectedSubscriptionsForMonth
+    getProjectedSubscriptionsForMonth,
+    buildRetroactiveSubscriptionMonths
 } from '../../src/domain/subscriptions/subscriptionEngine.js';
 import { calculateInvoiceSummary } from '../../src/domain/creditCard/invoiceCalculator.js';
 import { calculateFinancialForecast } from '../../src/domain/forecast/forecastEngine.js';
@@ -107,5 +111,65 @@ describe('subscriptionEngine — Assinaturas 2.0 (Semi-automático)', () => {
         assert.equal(forecast[1].totalCartao, 55.90);
         assert.equal(forecast[1].totalOutros, 100.00);
         assert.equal(getProjectedSubscriptionsForMonth('2026-11', subs, txs).length, 1);
+    });
+
+    it('7. helpers ymToHtmlMonth, htmlMonthToYm e formatYmLabel convertem competências corretamente', () => {
+        assert.equal(ymToHtmlMonth('2026-5'), '2026-06');
+        assert.equal(ymToHtmlMonth('2026-11'), '2026-12');
+        assert.equal(htmlMonthToYm('2026-06'), '2026-5');
+        assert.equal(htmlMonthToYm('2026-12'), '2026-11');
+        assert.equal(formatYmLabel('2026-5'), 'Jun/2026');
+        assert.equal(formatYmLabel('2026-11'), 'Dez/2026');
+        assert.equal(htmlMonthToYm('invalido'), '');
+    });
+
+    it('8. buildRetroactiveSubscriptionMonths gera meses anteriores desde junho em dezembro (Cartão e PIX) sem duplicar existentes', () => {
+        const todayDec02 = new Date('2026-12-02T12:00:00');
+        const subCardDueFuture = {
+            id: 'sub-net',
+            descricao: 'Netflix',
+            valor: 55.90,
+            pagamento: 'Cartão de Crédito',
+            cartao: 'Nubank',
+            dia_cobranca: 15,
+            ativa: true
+        };
+
+        // Em 02/Dez com dia_cobranca = 15 (> 2): gera Jun..Nov (6 meses) e deixa Dez como "A vencer dia 15"
+        const byMonth = {
+            '2026-7': [{ id: 'tx-aug', desc: 'Netflix', pagamento: 'Cartão de Crédito', cartao: 'Nubank' }]
+        };
+        const monthsCard = buildRetroactiveSubscriptionMonths(subCardDueFuture, '2026-5', (ym) => byMonth[ym] || [], todayDec02);
+        // Pula Agosto ('2026-7') porque já existe
+        assert.deepEqual(monthsCard, ['2026-5', '2026-6', '2026-8', '2026-9', '2026-10']);
+
+        // Em 02/Dez com dia_cobranca = 1 (<= 2) no PIX: inclui Jun..Dez (7 meses)
+        const subPixDueToday = {
+            id: 'sub-spot',
+            descricao: 'Spotify',
+            valor: 21.90,
+            pagamento: 'PIX',
+            cartao: '',
+            dia_cobranca: 1,
+            ativa: true
+        };
+        const monthsPix = buildRetroactiveSubscriptionMonths(subPixDueToday, '2026-5', () => [], todayDec02);
+        assert.deepEqual(monthsPix, ['2026-5', '2026-6', '2026-7', '2026-8', '2026-9', '2026-10', '2026-11']);
+
+        // Quando inicio_mes é o mês atual ou futuro, não gera retroativo
+        assert.deepEqual(buildRetroactiveSubscriptionMonths(subPixDueToday, '2026-11', () => [], todayDec02), []);
+        assert.deepEqual(buildRetroactiveSubscriptionMonths(subPixDueToday, '2027-0', () => [], todayDec02), []);
+    });
+
+    it('9. inicio_mes futuro oculta lembretes e projeções em meses anteriores ao início', () => {
+        const today = new Date('2026-12-02T12:00:00');
+        const subs = [
+            { id: 's-future', descricao: 'Prime Video', valor: 19.90, pagamento: 'PIX', cartao: '', dia_cobranca: 10, ativa: true, inicio_mes: '2027-1' }
+        ];
+
+        assert.equal(getPendingSubscriptionsForMonth('2026-11', subs, [], today).pendingItems.length, 0);
+        assert.equal(getProjectedSubscriptionsForMonth('2027-0', subs, []).length, 0);
+        assert.equal(getPendingSubscriptionsForMonth('2027-1', subs, [], today).pendingItems.length, 1);
+        assert.equal(getProjectedSubscriptionsForMonth('2027-1', subs, []).length, 1);
     });
 });

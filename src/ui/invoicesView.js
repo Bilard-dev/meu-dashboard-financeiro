@@ -685,6 +685,8 @@ async function refreshAfterSubscriptionMutation({ refetchTransactions = false } 
         if (!txsRes.error && txsRes.data) {
             rawSupabaseData = txsRes.data;
             filterDataByActiveProfile();
+            if (typeof setupMonthSelector === 'function') setupMonthSelector();
+            if (typeof setupFaturaMonthSelector === 'function') setupFaturaMonthSelector();
         }
     }
     const subsRes = await window.fetchSubscriptions(currentUser.id);
@@ -746,6 +748,64 @@ function populateSubscriptionFormSelects(selectedCard = '', selectedCat = 'Assin
     }
 }
 
+function getCurrentSubYm() {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth()}`;
+}
+
+function updateSubStartMonthHint() {
+    const hintEl = document.getElementById('sub_inicio_mes_hint');
+    const inicioEl = document.getElementById('sub_inicio_mes');
+    if (!hintEl || !inicioEl) return;
+
+    const currentYm = getCurrentSubYm();
+    const startYm = window.htmlMonthToYm(inicioEl.value) || currentYm;
+    const dia = Math.max(1, Math.min(31, parseInt(document.getElementById('sub_dia')?.value || '1', 10) || 1));
+    const pagamento = document.getElementById('sub_pagamento')?.value || 'Cartão de Crédito';
+    const cartao = pagamento === 'Cartão de Crédito' ? (document.getElementById('sub_cartao')?.value || '').trim() : '';
+    const descricao = (document.getElementById('sub_descricao')?.value || '').trim();
+
+    hintEl.classList.remove('has-retro');
+
+    const currentHtml = window.ymToHtmlMonth(currentYm);
+    if (inicioEl.value && currentHtml && inicioEl.value > currentHtml) {
+        hintEl.textContent = `Passará a cobrar a partir de ${window.formatYmLabel(startYm)}.`;
+        return;
+    }
+
+    const candidateSub = {
+        descricao: descricao || '__preview_assinatura__',
+        dia_cobranca: dia,
+        pagamento,
+        cartao,
+        ativa: true
+    };
+
+    const retroYms = window.buildRetroactiveSubscriptionMonths(
+        candidateSub,
+        startYm,
+        (ym) => (descricao && typeof getExpensesByCompetence === 'function' ? getExpensesByCompetence(ym, globalData) : []),
+        new Date()
+    );
+
+    if (retroYms.length > 0) {
+        const firstLabel = window.formatYmLabel(retroYms[0]);
+        const lastLabel = window.formatYmLabel(retroYms[retroYms.length - 1]);
+        const rangeText = retroYms.length === 1 ? firstLabel : `${firstLabel} até ${lastLabel}`;
+        const payTarget = pagamento === 'Cartão de Crédito' ? (cartao || 'Cartão') : pagamento;
+        hintEl.textContent = `Lançará automaticamente ${retroYms.length} ${retroYms.length === 1 ? 'mês' : 'meses'} (${rangeText}) em ${payTarget}.`;
+        hintEl.classList.add('has-retro');
+        return;
+    }
+
+    if (window.htmlMonthToYm(inicioEl.value) && startYm !== currentYm) {
+        hintEl.textContent = `Todos os meses desde ${window.formatYmLabel(startYm)} já possuem lançamento.`;
+        return;
+    }
+
+    hintEl.textContent = 'Vale a partir deste mês (você confirma na fatura quando vencer).';
+}
+
 function toggleSubCardField() {
     const pagEl = document.getElementById('sub_pagamento');
     const cardWrap = document.getElementById('sub_cartao_wrap');
@@ -762,12 +822,15 @@ function resetSubscriptionForm() {
     if (diaEl) diaEl.value = '1';
     const pagEl = document.getElementById('sub_pagamento');
     if (pagEl) pagEl.value = 'Cartão de Crédito';
+    const inicioEl = document.getElementById('sub_inicio_mes');
+    if (inicioEl) inicioEl.value = window.ymToHtmlMonth(getCurrentSubYm());
     const btnSave = document.getElementById('btnSaveSubscription');
     if (btnSave) btnSave.textContent = 'Salvar assinatura';
     const btnCancel = document.getElementById('btnCancelSubEdit');
     if (btnCancel) btnCancel.style.display = 'none';
     populateSubscriptionFormSelects('', 'Assinaturas');
     toggleSubCardField();
+    updateSubStartMonthHint();
 }
 
 function openSubscriptionsModal() {
@@ -796,8 +859,13 @@ function editSubscriptionItem(id) {
     document.getElementById('sub_valor').value = Number(sub.valor || 0).toFixed(2);
     document.getElementById('sub_dia').value = String(sub.dia_cobranca || 1);
     document.getElementById('sub_pagamento').value = sub.pagamento || 'Cartão de Crédito';
+    const inicioEl = document.getElementById('sub_inicio_mes');
+    if (inicioEl) {
+        inicioEl.value = window.ymToHtmlMonth(sub.inicio_mes || getCurrentSubYm());
+    }
     populateSubscriptionFormSelects(sub.cartao || '', sub.categoria || 'Assinaturas');
     toggleSubCardField();
+    updateSubStartMonthHint();
     const btnSave = document.getElementById('btnSaveSubscription');
     if (btnSave) btnSave.textContent = 'Atualizar assinatura';
     const btnCancel = document.getElementById('btnCancelSubEdit');
@@ -816,6 +884,8 @@ async function saveSubscriptionForm(e) {
     const pagamento = document.getElementById('sub_pagamento')?.value || 'Cartão de Crédito';
     const cartao = pagamento === 'Cartão de Crédito' ? (document.getElementById('sub_cartao')?.value || '').trim() : '';
     const categoria = (document.getElementById('sub_categoria')?.value || 'Assinaturas').trim();
+    const inicioHtml = document.getElementById('sub_inicio_mes')?.value || '';
+    const inicio_mes = window.htmlMonthToYm(inicioHtml) || getCurrentSubYm();
 
     if (!descricao || !(valor > 0)) {
         showToast('Informe o nome e um valor maior que zero.', 'warning');
@@ -826,7 +896,7 @@ async function saveSubscriptionForm(e) {
     if (btnSave) btnSave.disabled = true;
 
     try {
-        const payload = { descricao, valor, dia_cobranca, pagamento, cartao, categoria };
+        const payload = { descricao, valor, dia_cobranca, pagamento, cartao, categoria, inicio_mes };
         const res = editId
             ? await window.updateSubscription(editId, currentUser.id, payload)
             : await window.createSubscription({ user_id: currentUser.id, ...payload, ativa: true });
@@ -836,9 +906,32 @@ async function saveSubscriptionForm(e) {
             return;
         }
 
-        showToast(editId ? 'Assinatura atualizada!' : 'Assinatura cadastrada!', 'success');
+        const savedSub = res.data || { id: editId, ...payload, ativa: true };
+        const retroYms = window.buildRetroactiveSubscriptionMonths(
+            savedSub,
+            inicio_mes,
+            (ym) => getExpensesByCompetence(ym, globalData),
+            new Date()
+        );
+
+        let insertedCount = 0;
+        let retroError = null;
+        if (retroYms.length > 0 && savedSub.id) {
+            const retroRes = await window.backfillSubscriptionMonths(savedSub, retroYms, currentUser.id);
+            insertedCount = retroRes?.insertedCount || 0;
+            retroError = retroRes?.error || null;
+        }
+
+        if (retroError) {
+            showToast('Assinatura salva, mas houve erro ao lançar meses anteriores: ' + retroError.message, 'warning');
+        } else if (insertedCount > 0) {
+            showToast(`${editId ? 'Assinatura atualizada' : 'Assinatura cadastrada'}! + ${insertedCount} ${insertedCount === 1 ? 'mês lançado' : 'meses lançados'} automaticamente.`, 'success');
+        } else {
+            showToast(editId ? 'Assinatura atualizada!' : 'Assinatura cadastrada!', 'success');
+        }
+
         resetSubscriptionForm();
-        await refreshAfterSubscriptionMutation();
+        await refreshAfterSubscriptionMutation({ refetchTransactions: insertedCount > 0 });
     } finally {
         if (btnSave) btnSave.disabled = !window.subscriptionsAvailable;
     }
@@ -928,6 +1021,7 @@ function renderSubscriptionsModalList() {
         const payLabel = sub.pagamento && sub.pagamento !== 'Cartão de Crédito'
             ? sub.pagamento
             : (sub.cartao || 'Cartão');
+        const inicioLabel = sub.inicio_mes ? window.formatYmLabel(sub.inicio_mes) : '';
         return `
             <div class="fatura-subs-modal-row ${isPaused ? 'is-paused' : ''}">
                 <div class="fatura-subs-modal-row-info">
@@ -936,7 +1030,7 @@ function renderSubscriptionsModalList() {
                         ${isPaused ? '<span class="fatura-subs-paused-badge">Pausada</span>' : ''}
                     </div>
                     <div class="fatura-subs-modal-row-meta">
-                        Dia ${Number(sub.dia_cobranca) || 1} • ${escapeHtml(payLabel)} • ${escapeHtml(sub.categoria || 'Assinaturas')}
+                        Dia ${Number(sub.dia_cobranca) || 1} • ${escapeHtml(payLabel)} • ${escapeHtml(sub.categoria || 'Assinaturas')}${inicioLabel ? ` • Desde ${escapeHtml(inicioLabel)}` : ''}
                     </div>
                 </div>
                 <div class="fatura-subs-modal-row-actions">

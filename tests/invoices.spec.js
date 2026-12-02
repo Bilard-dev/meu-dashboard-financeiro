@@ -312,4 +312,89 @@ test.describe('Faturas e Parcelas - Geração Dinâmica e Projeção', () => {
         expect(txs.some(t => t.descricao && t.descricao.includes('Notebook Trabalho'))).toBe(false);
     });
 
+    test('11. [ASSINATURAS RETROATIVO - CARTÃO] Cadastrar assinatura com mês inicial anterior lança meses passados no cartão selecionado', async ({ page }) => {
+        const { getTransactions } = await setupAuthenticatedApp(page, { initialUrl: '/#/parcelas' });
+        await expect(page.locator('#tab-parcelas')).toHaveClass(/active/);
+
+        const now = new Date();
+        const startDate = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+        const startHtml = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
+        const startYm = `${startDate.getFullYear()}-${startDate.getMonth()}`;
+
+        await page.getByRole('button', { name: 'Assinaturas' }).click();
+        await expect(page.locator('#subscriptionsModal')).toBeVisible();
+
+        await page.locator('#sub_descricao').fill('Netflix');
+        await page.locator('#sub_valor').fill('55.90');
+        await page.locator('#sub_dia').fill('1');
+        await page.locator('#sub_pagamento').selectOption('Cartão de Crédito');
+        await page.locator('#sub_cartao').selectOption('Nubank');
+        await page.locator('#sub_inicio_mes').fill(startHtml);
+        await page.locator('#sub_inicio_mes').dispatchEvent('change');
+
+        // Hint em tempo real avisa os 7 meses (M-6 até M0 porque dia 1 <= hoje)
+        await expect(page.locator('#sub_inicio_mes_hint')).toContainText(/Lançará automaticamente 7 meses/i);
+
+        await page.locator('#btnSaveSubscription').click();
+        await expect(page.locator('#toastContainer')).toContainText(/7 meses lançados automaticamente/i);
+
+        const txs = getTransactions().filter(t => t.descricao === 'Netflix');
+        expect(txs.length).toBe(7);
+        expect(txs.every(t => t.pagamento === 'Cartão de Crédito' && t.cartao === 'Nubank')).toBe(true);
+
+        // Fecha o modal e navega na fatura para o mês inicial (-6 meses)
+        await page.locator('#subscriptionsModal button[aria-label="Fechar assinaturas"]').click();
+        await page.locator('#faturaMonthSelector').selectOption(startYm);
+        await expect(page.locator('#parcelasTableBody')).toContainText('Netflix');
+    });
+
+    test('12. [ASSINATURAS RETROATIVO - PIX] Cadastrar assinatura no PIX lança meses anteriores e evita duplicar mês já lançado', async ({ page }) => {
+        const now = new Date();
+        const dupDate = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+        const existingPix = {
+            id: 'tx-spotify-manual',
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: `${dupDate.getFullYear()}-${String(dupDate.getMonth() + 1).padStart(2, '0')}-01`,
+            descricao: 'Spotify',
+            custo: 'Fixo',
+            categoria: 'Assinaturas',
+            subcategoria: '',
+            valor: 21.90,
+            pagamento: 'PIX',
+            cartao: '',
+            parcela: '',
+            fatura_destino: 'ATUAL',
+            grupo_parcela_id: null
+        };
+
+        const { getTransactions } = await setupAuthenticatedApp(page, {
+            initialUrl: '/#/parcelas',
+            transactions: [existingPix]
+        });
+
+        const startDate = new Date(now.getFullYear(), now.getMonth() - 4, 1);
+        const startHtml = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
+
+        await page.getByRole('button', { name: 'Assinaturas' }).click();
+        await expect(page.locator('#subscriptionsModal')).toBeVisible();
+
+        await page.locator('#sub_descricao').fill('Spotify');
+        await page.locator('#sub_valor').fill('21.90');
+        await page.locator('#sub_dia').fill('1');
+        await page.locator('#sub_pagamento').selectOption('PIX');
+        await page.locator('#sub_inicio_mes').fill(startHtml);
+        await page.locator('#sub_inicio_mes').dispatchEvent('change');
+
+        // 5 meses no intervalo (-4, -3, -2, -1, 0) menos 1 já existente (-2) = 4 meses a lançar
+        await expect(page.locator('#sub_inicio_mes_hint')).toContainText(/Lançará automaticamente 4 meses/i);
+
+        await page.locator('#btnSaveSubscription').click();
+        await expect(page.locator('#toastContainer')).toContainText(/4 meses lançados automaticamente/i);
+
+        const allSpotify = getTransactions().filter(t => t.descricao === 'Spotify');
+        expect(allSpotify.length).toBe(5);
+        expect(allSpotify.every(t => t.pagamento === 'PIX' && !t.cartao)).toBe(true);
+    });
+
 });

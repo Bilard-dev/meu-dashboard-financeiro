@@ -1,5 +1,8 @@
 import { normalizeCatalogName } from '../../core/textUtils.js';
 
+const SHORT_MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MAX_RETROACTIVE_MONTHS = 120;
+
 /**
  * Converte competência 'YYYY-M' (mês base 0) em partes numéricas e índice linear.
  * @param {string} ymStr
@@ -14,6 +17,56 @@ export function parseYm(ymStr) {
         return null;
     }
     return { year: y, month: m, numeric: y * 12 + m };
+}
+
+/**
+ * Converte índice linear (`year * 12 + month`) de volta para competência 'YYYY-M' (base 0).
+ * @param {number} numeric
+ * @returns {string}
+ */
+function numericToYm(numeric) {
+    const year = Math.floor(numeric / 12);
+    const month = numeric - year * 12;
+    return `${year}-${month}`;
+}
+
+/**
+ * Converte competência interna 'YYYY-M' (base 0) para valor de <input type="month"> ('YYYY-MM').
+ * @param {string} ymStr
+ * @returns {string}
+ */
+export function ymToHtmlMonth(ymStr) {
+    const parsed = parseYm(ymStr);
+    if (!parsed) return '';
+    return `${String(parsed.year).padStart(4, '0')}-${String(parsed.month + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Converte valor de <input type="month"> ('YYYY-MM') para competência interna 'YYYY-M' (base 0).
+ * @param {string} htmlMonth
+ * @returns {string}
+ */
+export function htmlMonthToYm(htmlMonth) {
+    if (!htmlMonth || typeof htmlMonth !== 'string') return '';
+    const match = htmlMonth.trim().match(/^(\d{4})-(\d{1,2})$/);
+    if (!match) return '';
+    const year = Number(match[1]);
+    const monthOneBased = Number(match[2]);
+    if (!Number.isInteger(year) || !Number.isInteger(monthOneBased) || monthOneBased < 1 || monthOneBased > 12) {
+        return '';
+    }
+    return `${year}-${monthOneBased - 1}`;
+}
+
+/**
+ * Formata uma competência 'YYYY-M' (base 0) como 'Jun/2026'.
+ * @param {string} ymStr
+ * @returns {string}
+ */
+export function formatYmLabel(ymStr) {
+    const parsed = parseYm(ymStr);
+    if (!parsed) return '';
+    return `${SHORT_MONTHS_PT[parsed.month]}/${parsed.year}`;
 }
 
 /**
@@ -117,6 +170,9 @@ export function getPendingSubscriptionsForMonth(targetYm, subscriptions = [], mo
 
     subscriptions.forEach(sub => {
         if (!sub || sub.ativa === false) return;
+        if (sub.inicio_mes && parseYm(sub.inicio_mes) && compareYm(targetYm, sub.inicio_mes) < 0) {
+            return;
+        }
         if (sub.ultimo_mes_lancado && compareYm(targetYm, sub.ultimo_mes_lancado) <= 0) {
             return;
         }
@@ -176,6 +232,9 @@ export function getProjectedSubscriptionsForMonth(targetYm, subscriptions = [], 
             if (!sub || sub.ativa === false) return false;
             const valor = Number(sub.valor) || 0;
             if (valor <= 0) return false;
+            if (sub.inicio_mes && parseYm(sub.inicio_mes) && compareYm(targetYm, sub.inicio_mes) < 0) {
+                return false;
+            }
             if (sub.ultimo_mes_lancado && compareYm(targetYm, sub.ultimo_mes_lancado) <= 0) {
                 return false;
             }
@@ -189,4 +248,47 @@ export function getProjectedSubscriptionsForMonth(targetYm, subscriptions = [], 
             dia_cobranca: Math.max(1, Math.min(31, Number(sub.dia_cobranca) || 1)),
             valor: Number(sub.valor) || 0
         }));
+}
+
+/**
+ * Calcula a lista ordenada de competências 'YYYY-M' (base 0) que devem ser lançadas
+ * retroativamente quando uma assinatura informa mês de início anterior ao mês atual.
+ * Inclui meses passados (< mês atual) e também o mês atual se o dia de cobrança já venceu
+ * (`todayDate.getDate() >= dia_cobranca`), pulando meses em que a assinatura já exista.
+ *
+ * @param {object} sub - Regra da assinatura
+ * @param {string} startYm - Mês inicial escolhido ('YYYY-M', base 0)
+ * @param {(ym: string) => Array<object>} getMonthItemsFn - Função que retorna despesas existentes na competência
+ * @param {Date} [todayDate=new Date()] - Data de referência atual
+ * @returns {string[]} Lista de competências a inserir em transacoes
+ */
+export function buildRetroactiveSubscriptionMonths(sub, startYm, getMonthItemsFn, todayDate = new Date()) {
+    if (!sub || sub.ativa === false) return [];
+    const parsedStart = parseYm(startYm);
+    if (!parsedStart || parsedStart.year < 2000) return [];
+
+    const currentYm = `${todayDate.getFullYear()}-${todayDate.getMonth()}`;
+    const parsedCurrent = parseYm(currentYm);
+    if (!parsedCurrent || parsedStart.numeric >= parsedCurrent.numeric) {
+        return [];
+    }
+
+    const dia = Math.max(1, Math.min(31, Number(sub.dia_cobranca) || 1));
+    const includeCurrentMonth = todayDate.getDate() >= dia;
+    const endNumeric = includeCurrentMonth ? parsedCurrent.numeric : parsedCurrent.numeric - 1;
+    if (endNumeric < parsedStart.numeric) return [];
+
+    // Limite de segurança para evitar geração excessiva por erro de digitação de ano
+    const safeStartNumeric = Math.max(parsedStart.numeric, endNumeric - MAX_RETROACTIVE_MONTHS + 1);
+    const monthsToInsert = [];
+
+    for (let idx = safeStartNumeric; idx <= endNumeric; idx++) {
+        const ym = numericToYm(idx);
+        const existingItems = typeof getMonthItemsFn === 'function' ? (getMonthItemsFn(ym) || []) : [];
+        if (!isSubscriptionAlreadyInMonth(sub, existingItems)) {
+            monthsToInsert.push(ym);
+        }
+    }
+
+    return monthsToInsert;
 }

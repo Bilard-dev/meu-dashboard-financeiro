@@ -4358,6 +4358,24 @@
     color: var(--muted);
 }
 
+.fatura-subs-start-hint {
+    grid-column: span 2;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px dashed rgba(148, 163, 184, 0.22);
+}
+
+.fatura-subs-start-hint.has-retro {
+    color: var(--accent);
+    background: rgba(20, 184, 166, 0.1);
+    border-color: rgba(20, 184, 166, 0.35);
+    font-weight: 600;
+}
+
 .fatura-subs-form-actions {
     display: flex;
     justify-content: flex-end;
@@ -6763,7 +6781,8 @@ body.light-theme .extrato-cat-select {
     .fatura-subs-form-grid {
         grid-template-columns: 1fr;
     }
-    .fatura-subs-field-wide {
+    .fatura-subs-field-wide,
+    .fatura-subs-start-hint {
         grid-column: span 1;
     }
     .fatura-subs-modal-row-actions {

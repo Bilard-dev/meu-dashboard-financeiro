@@ -127,7 +127,11 @@ import {
 } from '../domain/creditSettlement/settlementEngine.js';
 
 import {
-    getPendingSubscriptionsForMonth
+    getPendingSubscriptionsForMonth,
+    buildRetroactiveSubscriptionMonths,
+    ymToHtmlMonth,
+    htmlMonthToYm,
+    formatYmLabel
 } from '../domain/subscriptions/subscriptionEngine.js';
 
 import {
@@ -141,7 +145,8 @@ import {
     updateSubscription,
     deleteSubscription,
     confirmSubscriptionCharge,
-    skipSubscriptionMonth
+    skipSubscriptionMonth,
+    backfillSubscriptionMonths
 } from '../services/subscriptionsService.js';
 
 // Ponte de compatibilidade da Base 3.0 (mantém interoperabilidade com código legado e handlers inline)
@@ -223,6 +228,10 @@ window.createSettlementMap = createSettlementMap;
 window.validateSettlementPayload = validateSettlementPayload;
 window.creditSettlementAvailable = true;
 window.getPendingSubscriptionsForMonth = getPendingSubscriptionsForMonth;
+window.buildRetroactiveSubscriptionMonths = buildRetroactiveSubscriptionMonths;
+window.ymToHtmlMonth = ymToHtmlMonth;
+window.htmlMonthToYm = htmlMonthToYm;
+window.formatYmLabel = formatYmLabel;
 window.calculateExtratoFilterSummary = calculateExtratoFilterSummary;
 window.calculateExtratoSideInsights = calculateExtratoSideInsights;
 window.fetchSubscriptions = fetchSubscriptions;
@@ -231,6 +240,7 @@ window.updateSubscription = updateSubscription;
 window.deleteSubscription = deleteSubscription;
 window.confirmSubscriptionCharge = confirmSubscriptionCharge;
 window.skipSubscriptionMonth = skipSubscriptionMonth;
+window.backfillSubscriptionMonths = backfillSubscriptionMonths;
 window.subscriptionsAvailable = true;
 
 

@@ -1939,7 +1939,7 @@
                 <div class="fatura-subs-form-grid">
                     <div class="fatura-subs-field fatura-subs-field-wide">
                         <label for="sub_descricao">Nome</label>
-                        <input type="text" id="sub_descricao" class="input-field" placeholder="Ex: YouTube Premium" required>
+                        <input type="text" id="sub_descricao" class="input-field" placeholder="Ex: YouTube Premium" oninput="updateSubStartMonthHint()" required>
                     </div>
                     <div class="fatura-subs-field">
                         <label for="sub_valor">Valor (R$)</label>
@@ -1947,23 +1947,28 @@
                     </div>
                     <div class="fatura-subs-field">
                         <label for="sub_dia">Dia (1-31)</label>
-                        <input type="number" id="sub_dia" class="input-field" min="1" max="31" value="1" required>
+                        <input type="number" id="sub_dia" class="input-field" min="1" max="31" value="1" oninput="updateSubStartMonthHint()" onchange="updateSubStartMonthHint()" required>
                     </div>
                     <div class="fatura-subs-field">
                         <label for="sub_pagamento">Meio</label>
-                        <select id="sub_pagamento" class="input-field" onchange="toggleSubCardField()">
+                        <select id="sub_pagamento" class="input-field" onchange="toggleSubCardField(); updateSubStartMonthHint();">
                             <option value="Cartão de Crédito">Cartão de Crédito</option>
                             <option value="PIX">PIX</option>
                         </select>
                     </div>
                     <div class="fatura-subs-field" id="sub_cartao_wrap">
                         <label for="sub_cartao">Cartão</label>
-                        <select id="sub_cartao" class="input-field"></select>
+                        <select id="sub_cartao" class="input-field" onchange="updateSubStartMonthHint()"></select>
                     </div>
                     <div class="fatura-subs-field">
                         <label for="sub_categoria">Categoria</label>
                         <select id="sub_categoria" class="input-field"></select>
                     </div>
+                    <div class="fatura-subs-field">
+                        <label for="sub_inicio_mes">Cobrar desde</label>
+                        <input type="month" id="sub_inicio_mes" class="input-field" oninput="updateSubStartMonthHint()" onchange="updateSubStartMonthHint()">
+                    </div>
+                    <div id="sub_inicio_mes_hint" class="fatura-subs-start-hint" aria-live="polite"></div>
                 </div>
                 <div class="fatura-subs-form-actions">
                     <button type="button" class="btn-secondary" id="btnCancelSubEdit" onclick="resetSubscriptionForm()" style="display:none; width:auto; padding:0.5rem 1rem;">Cancelar edição</button>

@@ -86,25 +86,6 @@ async function addOrUpdateTransaction(e, isBatch = false) {
 
         let res;
         if (editId) {
-            const existingItem = globalData.find(d => d.id === editId);
-            const hasActive = globalCreditSettlements.some(s =>
-                (!s.status || s.status === 'ATIVA') &&
-                !s.cancelled_at &&
-                (s.transacao_id === editId || (existingItem?.grupo_parcela_id && s.grupo_parcela_id === existingItem.grupo_parcela_id))
-            );
-
-            if (hasActive && existingItem) {
-                const isValChanged = Math.abs(existingItem.value - payload.valor) > 0.01;
-                const isPaymentChanged = existingItem.pagamento !== payload.pagamento || existingItem.cartao !== payload.cartao;
-                const isParcelaChanged = (existingItem.parcela || '') !== (payload.parcela || '');
-                const isTypeChanged = existingItem.type !== payload.tipo.toUpperCase();
-
-                if (isValChanged || isPaymentChanged || isParcelaChanged || isTypeChanged) {
-                    showToast('Esta compra possui parcelas quitadas antecipadamente (via PIX). Para alterar valor, parcelamento ou forma de pagamento, desfaça as quitações primeiro.', 'error');
-                    return;
-                }
-            }
-
             res = await transactionsUpdate(editId, payload);
         } else {
             res = await transactionsInsert([payload]);
@@ -447,16 +428,6 @@ async function deleteTransaction(id) {
     const item = globalData.find(d => d.id === id || String(d.id) === String(id));
     if (!item) return;
 
-    const hasActive = globalCreditSettlements.some(s =>
-        (!s.status || s.status === 'ATIVA') &&
-        !s.cancelled_at &&
-        (s.transacao_id === id || (item.grupo_parcela_id && s.grupo_parcela_id === item.grupo_parcela_id))
-    );
-    if (hasActive) {
-        showToast('Não é possível excluir esta compra pois ela possui quitações antecipadas ativas. Reverta as quitações antes de excluir.', 'error');
-        return;
-    }
-
     if (confirm(`Excluir o lançamento "${item.desc}" de R$ ${item.value.toFixed(2)}?`)) {
         let error = null;
         if (item.grupo_parcela_id) {
@@ -470,7 +441,6 @@ async function deleteTransaction(id) {
         if (error) {
             showToast('Erro ao excluir: ' + error.message, 'error');
         } else {
-            globalCreditSettlements = globalCreditSettlements.filter(s => s.transacao_id !== item.id && s.transacao_id !== id);
             showToast('Lançamento excluído com sucesso!', 'success');
             await manualSync();
             const activeTabEl = document.querySelector('.tab-content.active');
@@ -520,17 +490,7 @@ function setupMonthSelector() {
         }
     });
 
-    // 2. Meses de liquidações ativas
-    globalCreditSettlements.forEach(s => {
-        if (s && s.data_liquidacao) {
-            const parts = s.data_liquidacao.split(/[-/T ]/).map(Number);
-            if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-                monthKeysSet.add(`${parts[0]}-${parts[1] - 1}`);
-            }
-        }
-    });
-
-    // 3. Inclui os últimos meses e horizonte futuro para navegação natural
+    // 2. Inclui os últimos meses e horizonte futuro para navegação natural
     const now = new Date();
     for (let i = -6; i <= 12; i++) {
         const nearDate = new Date(now.getFullYear(), now.getMonth() + i, 1);
@@ -575,15 +535,6 @@ function setupFaturaMonthSelector() {
     const monthKeysSet = new Set();
     globalData.filter(d => d.type === 'DESPESA' && (d.cartao || d.pagamento === 'Cartão de Crédito')).forEach(d => {
         monthKeysSet.add(`${d.year}-${d.month}`);
-    });
-
-    globalCreditSettlements.forEach(s => {
-        if (s && s.data_liquidacao) {
-            const parts = s.data_liquidacao.split(/[-/T ]/).map(Number);
-            if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-                monthKeysSet.add(`${parts[0]}-${parts[1] - 1}`);
-            }
-        }
     });
 
     for(let i = -6; i <= 12; i++) {

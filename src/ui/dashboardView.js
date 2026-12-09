@@ -216,7 +216,7 @@ function renderExtratoSidePanel(selectedYm, activeCatFilter = 'ALL') {
             expenses: periodExpenses,
             subscriptions: window.subscriptionsAvailable ? globalSubscriptions : [],
             monthItemsForSubs,
-            budgets: userBudgets || {}
+            budgets: typeof getCategoryBudgets === 'function' ? getCategoryBudgets() : {}
         })
         : { totalExpenses: 0, topCategories: [], topExpenses: [], pendingSubscriptions: { count: 0, dueCount: 0, total: 0 } };
 
@@ -647,16 +647,6 @@ async function quickDeleteTransaction(id) {
     const item = globalData.find(d => d.id === id || String(d.id) === String(id));
     if (!item) return;
 
-    const hasActive = globalCreditSettlements.some(s =>
-        (!s.status || s.status === 'ATIVA') &&
-        !s.cancelled_at &&
-        (s.transacao_id === id || (item.grupo_parcela_id && s.grupo_parcela_id === item.grupo_parcela_id))
-    );
-    if (hasActive) {
-        showToast('Não é possível excluir: possui quitações antecipadas ativas.', 'error');
-        return;
-    }
-
     const userId = currentUser ? currentUser.id : item.user_id;
     let res;
     if (item.grupo_parcela_id) {
@@ -669,7 +659,6 @@ async function quickDeleteTransaction(id) {
         showToast('Erro ao excluir: ' + res.error.message, 'error');
     } else {
         globalData = globalData.filter(d => d.id !== item.id && (!item.grupo_parcela_id || d.grupo_parcela_id !== item.grupo_parcela_id));
-        globalCreditSettlements = globalCreditSettlements.filter(s => s.transacao_id !== item.id && s.transacao_id !== id);
         showToast(`Lançamento "${item.desc}" excluído`, 'info');
         await manualSync();
         const activeTabEl = document.querySelector('.tab-content.active');

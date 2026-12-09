@@ -269,7 +269,7 @@ describe('Fase 4.5-C5-F — Gate Definitivo de Acesso RLS e Legacy Profile Flow'
             assert.match(indexHtml, /rawSupabaseData\s*=\s*\[\];/);
             assert.match(indexHtml, /allTransacoes\s*=\s*\[\];/);
             assert.match(indexHtml, /globalCreditSettlements\s*=\s*\[\];/);
-            assert.match(indexHtml, /allMetas\s*=\s*\[\];/);
+            assert.match(indexHtml, /globalSubscriptions\s*=\s*\[\];/);
             assert.match(indexHtml, /allCategorias\s*=\s*\[\];/);
             assert.match(indexHtml, /allSubcategorias\s*=\s*\[\];/);
             assert.match(indexHtml, /allCartoes\s*=\s*\[\];/);

@@ -183,16 +183,14 @@ async function loadAdminUsersView() {
                 const pTrans = userMetric?.uses_transactions;
                 const pCards = userMetric?.uses_cards;
                 const pInvest = userMetric?.uses_investments;
-                const pSettle = userMetric?.uses_settlements;
-                const pMetas = userMetric?.uses_metas;
+                const pSubs = userMetric?.uses_subscriptions;
 
                 const featuresHtml = `
                     <div style="display: inline-flex; flex-wrap: wrap; gap: 0.25rem;">
                         <span class="feature-pill ${pTrans ? 'active' : ''}" title="${pTrans ? 'Utiliza lançamentos' : 'Sem lançamentos'}">📝 Lançamentos</span>
                         <span class="feature-pill ${pCards ? 'active' : ''}" title="${pCards ? 'Utiliza cartões/faturas' : 'Sem cartões'}">💳 Cartões</span>
                         <span class="feature-pill ${pInvest ? 'active' : ''}" title="${pInvest ? 'Possui investimentos' : 'Sem investimentos'}">📈 Investimentos</span>
-                        <span class="feature-pill ${pSettle ? 'active' : ''}" title="${pSettle ? 'Utiliza liquidação antecipada' : 'Sem liquidações'}">⚡ Quitações</span>
-                        <span class="feature-pill ${pMetas ? 'active' : ''}" title="${pMetas ? 'Possui metas configuradas' : 'Sem metas'}">🎯 Metas</span>
+                        <span class="feature-pill ${pSubs ? 'active' : ''}" title="${pSubs ? 'Possui assinaturas cadastradas' : 'Sem assinaturas'}">🔄 Assinaturas</span>
                     </div>
                 `;
 

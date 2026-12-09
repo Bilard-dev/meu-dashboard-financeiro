@@ -621,7 +621,9 @@ test.describe('Fase 4.5-B5 — Fechamento Final da Autorização Admin e Governa
         const adminRow = rows.filter({ hasText: 'Admin Master' });
         await expect(adminRow.locator('.badge-activity')).toHaveText('Ativo');
         await expect(adminRow).toContainText('Faixa 30d: 6-20');
-        await expect(adminRow.locator('.feature-pill.active')).toHaveCount(4); // Lançamentos, Cartões, Quitações, Metas
+        await expect(adminRow.locator('.feature-pill.active')).toHaveCount(3); // Lançamentos, Cartões, Assinaturas
+        await expect(adminRow).not.toContainText('Quitações');
+        await expect(adminRow).not.toContainText('Metas');
 
         // Usuário 3 (Legado sem uso): NEVER, faixa 0
         const legacyRow = rows.filter({ hasText: 'legado@exemplo.com' });

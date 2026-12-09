@@ -1836,20 +1836,6 @@
 
             <div id="renamePreviewContent" style="font-size:0.9rem; color:var(--text-main); margin-bottom:1.2rem;"></div>
 
-            <div id="renameMetaConflictSection" style="display:none; margin-bottom:1.2rem; background:var(--bg-color); padding:0.8rem; border-radius:8px; border:1px solid var(--border);">
-                <label style="font-weight:600; font-size:0.85rem; color:var(--text-main); display:block; margin-bottom:0.5rem;">Meta de Gastos Detectada:</label>
-                <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.85rem;">
-                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="radio" name="rename_meta_action" value="UPDATE" checked>
-                        <span><b>Atualizar Meta</b> (renomear limite para o novo nome)</span>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="radio" name="rename_meta_action" value="KEEP_OLD">
-                        <span><b>Manter Meta Antiga</b> (não alterar registro de metas)</span>
-                    </label>
-                </div>
-            </div>
-
             <div id="renamePreviewError" style="display:none; color:var(--danger); font-size:0.85rem; margin-top:0.4rem; margin-bottom:0.8rem; padding:0.5rem; background:rgba(239,68,68,0.1); border-radius:6px;"></div>
 
             <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
@@ -1888,25 +1874,6 @@
                         <small style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(Leitura sem alteração de dados)</small>
                     </h4>
                     <div id="mergePreviewDetails" style="font-size:0.85rem; line-height:1.5; color:var(--text-main);"></div>
-
-                    <!-- RESOLUÇÃO DE CONFLITO DE METAS -->
-                    <div id="mergeMetaConflictSection" style="display:none; margin-top:1rem; padding-top:0.8rem; border-top:1px dashed var(--border);">
-                        <label style="font-weight:600; font-size:0.85rem; color:var(--danger); display:block; margin-bottom:0.5rem;">⚠️ Conflito de Metas Detectado (Ambas possuem limites):</label>
-                        <div style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.85rem;">
-                            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                                <input type="radio" name="merge_meta_action" value="KEEP_TARGET" checked>
-                                <span><b>Manter limite do destino</b> (<span id="metaTargetValText">R$ 0,00</span>)</span>
-                            </label>
-                            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                                <input type="radio" name="merge_meta_action" value="KEEP_SOURCE">
-                                <span><b>Manter limite da origem</b> (<span id="metaSourceValText">R$ 0,00</span>)</span>
-                            </label>
-                            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                                <input type="radio" name="merge_meta_action" value="SUM">
-                                <span><b>Somar limites</b> (<span id="metaSumValText">R$ 0,00</span>)</span>
-                            </label>
-                        </div>
-                    </div>
                 </div>
 
                 <div id="mergeModalError" style="display:none; color:var(--danger); font-size:0.85rem; margin-top:0.4rem; margin-bottom:0.8rem; padding:0.5rem; background:rgba(239,68,68,0.1); border-radius:6px;"></div>
@@ -2231,8 +2198,7 @@
                     </p>
                     <ul style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 0.5rem 1.2rem; padding: 0; line-height: 1.4;">
                         <li>Todas as transações e movimentações financeiras;</li>
-                        <li>Todas as liquidações e quitações de faturas;</li>
-                        <li>Todas as metas financeiras;</li>
+                        <li>Todas as assinaturas recorrentes cadastradas;</li>
                         <li>Todos os cartões de crédito, categorias, subcategorias e tags;</li>
                         <li>Todos os snapshots de restauração de dados;</li>
                         <li>O perfil cadastral e a conta de autenticação (login).</li>

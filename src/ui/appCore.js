@@ -10,8 +10,6 @@ let globalSubscriptions = [];
 let isSavingTransaction = false;
 let currentForecastHorizon = 6;
 let selectedForecastYm = null;
-let rawMetas = [];
-let userBudgets = {};
 let charts = {};
 let currentExtratoChipFilter = 'ALL';
 
@@ -551,7 +549,6 @@ function clearFinancialMemory() {
     allTransacoes = [];
     globalCreditSettlements = [];
     globalSubscriptions = [];
-    allMetas = [];
     allCategorias = [];
     allSubcategorias = [];
     allCartoes = [];
@@ -572,20 +569,14 @@ async function loadDashboardData() {
     document.getElementById('dashboard').style.display = 'none';
 
     try {
-        const [txsRes, settlementsRes, subsRes] = await Promise.all([
+        const [txsRes, subsRes] = await Promise.all([
             transactionsFetch(),
-            (window.fetchCreditSettlements && currentUser) ? window.fetchCreditSettlements(currentUser.id) : Promise.resolve({ data: [], error: null }),
             (window.fetchSubscriptions && currentUser) ? window.fetchSubscriptions(currentUser.id) : Promise.resolve({ data: [], error: null })
         ]);
         if (txsRes.error) throw txsRes.error;
 
         rawSupabaseData = txsRes.data || [];
-        if (settlementsRes?.error?.isTableMissing) {
-            window.creditSettlementAvailable = false;
-        } else {
-            window.creditSettlementAvailable = true;
-        }
-        globalCreditSettlements = settlementsRes?.data || [];
+        globalCreditSettlements = [];
 
         if (subsRes?.error?.isTableMissing) {
             window.subscriptionsAvailable = false;
@@ -1264,7 +1255,6 @@ function openRenamePreviewModal({ type, itemId, oldName, newName, payload, sourc
     setPendingRenameData({ type, itemId, oldName, newName, payload, sourceSelectId });
     const modal = document.getElementById('renamePreviewModal');
     const content = document.getElementById('renamePreviewContent');
-    const metaSection = document.getElementById('renameMetaConflictSection');
     const errEl = document.getElementById('renamePreviewError');
 
     if (!modal || !content) return;
@@ -1272,11 +1262,9 @@ function openRenamePreviewModal({ type, itemId, oldName, newName, payload, sourc
 
     const normOld = normalizeCatalogName(oldName);
     let detailsHtml = '';
-    let hasMeta = false;
 
     if (type === 'categoria') {
         const affectedTxs = globalData.filter(d => normalizeCatalogName(d.category) === normOld).length;
-        hasMeta = (rawMetas || []).some(m => normalizeCatalogName(m.categoria) === normOld);
         detailsHtml = `
             <div class="preview-flow-banner">
                 <span>${escapeHtml(oldName)}</span>
@@ -1357,7 +1345,6 @@ function openRenamePreviewModal({ type, itemId, oldName, newName, payload, sourc
     }
 
     content.innerHTML = detailsHtml;
-    if (metaSection) metaSection.style.display = hasMeta ? 'block' : 'none';
 
     modal.style.display = 'flex';
 }
@@ -1372,8 +1359,6 @@ async function confirmRenameWithHistory() {
     const pendingRename = getPendingRenameData();
     if (!pendingRename) return;
     const { type, itemId, oldName, newName, payload, sourceSelectId } = pendingRename;
-    const metaActionRadio = document.querySelector('input[name="rename_meta_action"]:checked');
-    const metaAction = metaActionRadio ? metaActionRadio.value : 'KEEP_OLD';
     const btn = document.getElementById('btnConfirmRenameWithHistory');
     const errEl = document.getElementById('renamePreviewError');
 
@@ -1381,7 +1366,7 @@ async function confirmRenameWithHistory() {
     btn.innerText = 'Atualizando...';
 
     try {
-        await submitRenameWithHistory({ type, itemId, oldName, newName, payload, metaAction });
+        await submitRenameWithHistory({ type, itemId, oldName, newName, payload });
         closeRenamePreviewModal();
         closeCatalogModal();
         showToast('Histórico e catálogo atualizados com sucesso!', 'success');
@@ -1401,7 +1386,7 @@ async function confirmRenameWithHistory() {
     }
 }
 
-async function submitRenameWithHistory({ type, itemId, oldName, newName, payload, metaAction }) {
+async function submitRenameWithHistory({ type, itemId, oldName, newName, payload }) {
     const tableMap = { categoria: 'app_categorias', subcategoria: 'app_subcategorias', cartao: 'app_cartoes', tag: 'app_tags' };
     const tableName = tableMap[type];
 
@@ -1411,15 +1396,10 @@ async function submitRenameWithHistory({ type, itemId, oldName, newName, payload
 
     const normOld = normalizeCatalogName(oldName);
 
-    // 2. Atualiza transações e metas conforme o tipo
+    // 2. Atualiza transações conforme o tipo
     if (type === 'categoria') {
         const { error: txErr } = await transactionsUpdateCategory(currentUser.id, oldName, newName);
         if (txErr) throw txErr;
-
-        if (metaAction === 'UPDATE' && typeof metasUpdateCategory === 'function') {
-            const { error: metaErr } = await metasUpdateCategory(currentUser.id, oldName, newName);
-            if (metaErr) throw metaErr;
-        }
     } else if (type === 'subcategoria') {
         const parentCat = globalCategorias.find(c => c.id === payload.categoria_id);
         if (parentCat) {
@@ -1664,7 +1644,6 @@ function renderMergePreview() {
     const targetId = document.getElementById('merge_target_id').value;
     const container = document.getElementById('mergePreviewContainer');
     const details = document.getElementById('mergePreviewDetails');
-    const metaSection = document.getElementById('mergeMetaConflictSection');
     const btn = document.getElementById('btnConfirmMerge');
     const errEl = document.getElementById('mergeModalError');
 
@@ -1677,7 +1656,6 @@ function renderMergePreview() {
     }
 
     btn.disabled = false;
-    if (metaSection) metaSection.style.display = 'none';
 
     if (type === 'categoria') {
         const src = globalCategorias.find(c => c.id === sourceId);
@@ -1685,7 +1663,6 @@ function renderMergePreview() {
         if (!src || !tgt) return;
 
         const normSrc = normalizeCatalogName(src.nome);
-        const normTgt = normalizeCatalogName(tgt.nome);
         const affectedTxs = globalData.filter(d => normalizeCatalogName(d.category) === normSrc).length;
 
         const srcSubs = globalSubcategorias.filter(s => s.categoria_id === src.id);
@@ -1698,27 +1675,6 @@ function renderMergePreview() {
             if (hasDup) dupSubs++;
             else movedSubs++;
         });
-
-        const metaSrc = (rawMetas || []).find(m => normalizeCatalogName(m.categoria) === normSrc);
-        const metaTgt = (rawMetas || []).find(m => normalizeCatalogName(m.categoria) === normTgt);
-
-        const srcVal = metaSrc ? (parseFloat(metaSrc.valor_limite) || 0) : 0;
-        const tgtVal = metaTgt ? (parseFloat(metaTgt.valor_limite) || 0) : 0;
-
-        let metaHtml = '• <b>Metas:</b> Nenhuma meta vinculada.';
-        if (metaSrc && metaTgt) {
-            metaHtml = `• <b style="color:var(--danger);">⚠️ Conflito de Metas:</b> Origem possui R$ ${srcVal.toFixed(2)} e Destino possui R$ ${tgtVal.toFixed(2)}.`;
-            if (metaSection) {
-                metaSection.style.display = 'block';
-                document.getElementById('metaTargetValText').innerText = `R$ ${tgtVal.toFixed(2)}`;
-                document.getElementById('metaSourceValText').innerText = `R$ ${srcVal.toFixed(2)}`;
-                document.getElementById('metaSumValText').innerText = `R$ ${(srcVal + tgtVal).toFixed(2)}`;
-            }
-        } else if (metaSrc) {
-            metaHtml = `• <b>Metas:</b> A meta da origem (R$ ${srcVal.toFixed(2)}) será transferida para <b>${escapeHtml(tgt.nome)}</b>.`;
-        } else if (metaTgt) {
-            metaHtml = `• <b>Metas:</b> O limite existente do destino (R$ ${tgtVal.toFixed(2)}) será mantido.`;
-        }
 
         details.innerHTML = `
             <div class="preview-flow-banner">
@@ -1740,7 +1696,6 @@ function renderMergePreview() {
                 <div style="margin-bottom:0.4rem;"><b>Origem:</b> ${escapeHtml(src.nome)} ➔ <b>Destino:</b> <span style="color:var(--primary); font-weight:bold;">${escapeHtml(tgt.nome)}</span></div>
                 <div style="margin-bottom:0.4rem;">• <b>Transações Afetadas:</b> ${affectedTxs} lançamento(s) terão a categoria alterada para "${escapeHtml(tgt.nome)}".</div>
                 <div style="margin-bottom:0.4rem;">• <b>Subcategorias:</b> ${movedSubs} subcategoria(s) serão movidas; ${dupSubs} subcategoria(s) duplicadas serão consolidadas.</div>
-                <div>${metaHtml}</div>
                 <div style="margin-top:0.6rem; font-size:0.75rem; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:0.4rem;">* O item "${escapeHtml(src.nome)}" será desativado após a mesclagem.</div>
             </div>
         `;
@@ -1874,8 +1829,6 @@ async function submitMerge(e) {
 
         if (type === 'categoria') {
             rpcName = 'merge_categories';
-            const metaActionRadio = document.querySelector('input[name="merge_meta_action"]:checked');
-            rpcParams.p_meta_action = metaActionRadio ? metaActionRadio.value : 'KEEP_TARGET';
         } else if (type === 'subcategoria') {
             rpcName = 'merge_subcategories';
         } else if (type === 'cartao') {

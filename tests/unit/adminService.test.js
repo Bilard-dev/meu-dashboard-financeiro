@@ -560,8 +560,7 @@ describe('adminService — getActivityMetrics (Unit & Privacy Hardening)', () =>
                 uses_transactions: true,
                 uses_cards: true,
                 uses_investments: false,
-                uses_settlements: true,
-                uses_metas: true
+                uses_subscriptions: true
             }
         ];
 
@@ -578,8 +577,7 @@ describe('adminService — getActivityMetrics (Unit & Privacy Hardening)', () =>
         assert.equal(res.metrics[0].uses_transactions, true);
         assert.equal(res.metrics[0].uses_cards, true);
         assert.equal(res.metrics[0].uses_investments, false);
-        assert.equal(res.metrics[0].uses_settlements, true);
-        assert.equal(res.metrics[0].uses_metas, true);
+        assert.equal(res.metrics[0].uses_subscriptions, true);
         assert.equal(res.error, null);
     });
 
@@ -592,8 +590,7 @@ describe('adminService — getActivityMetrics (Unit & Privacy Hardening)', () =>
             uses_transactions: true,
             uses_cards: false,
             uses_investments: false,
-            uses_settlements: false,
-            uses_metas: false
+            uses_subscriptions: false
         };
 
         const forbiddenFields = [
@@ -699,8 +696,7 @@ describe('adminService — getActivitySummary (Unit)', () => {
             users_using_transactions: 11,
             users_using_cards: 7,
             users_using_investments: 4,
-            users_using_settlements: 3,
-            users_using_metas: 5
+            users_using_subscriptions: 3
         }];
 
         const mockRpc = mock.fn(async (fnName) => {
@@ -718,8 +714,7 @@ describe('adminService — getActivitySummary (Unit)', () => {
         assert.equal(res.summary.users_using_transactions, 11);
         assert.equal(res.summary.users_using_cards, 7);
         assert.equal(res.summary.users_using_investments, 4);
-        assert.equal(res.summary.users_using_settlements, 3);
-        assert.equal(res.summary.users_using_metas, 5);
+        assert.equal(res.summary.users_using_subscriptions, 3);
         assert.equal('uses_forecast' in res.summary, false);
         assert.equal('users_using_forecast' in res.summary, false);
         assert.equal(res.error, null);

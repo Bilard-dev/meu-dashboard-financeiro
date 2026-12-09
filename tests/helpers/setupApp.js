@@ -1279,8 +1279,7 @@ async function setupAuthenticatedApp(page, {
                         uses_transactions: true,
                         uses_cards: true,
                         uses_investments: false,
-                        uses_settlements: true,
-                        uses_metas: true
+                        uses_subscriptions: true
                     },
                     {
                         user_id: 'user-pending-uuid-0002',
@@ -1290,8 +1289,7 @@ async function setupAuthenticatedApp(page, {
                         uses_transactions: true,
                         uses_cards: false,
                         uses_investments: false,
-                        uses_settlements: false,
-                        uses_metas: false
+                        uses_subscriptions: false
                     },
                     {
                         user_id: 'user-legacy-uuid-0003',
@@ -1301,8 +1299,7 @@ async function setupAuthenticatedApp(page, {
                         uses_transactions: false,
                         uses_cards: false,
                         uses_investments: false,
-                        uses_settlements: false,
-                        uses_metas: false
+                        uses_subscriptions: false
                     },
                     {
                         user_id: 'user-suspended-uuid-0004',
@@ -1312,8 +1309,7 @@ async function setupAuthenticatedApp(page, {
                         uses_transactions: true,
                         uses_cards: true,
                         uses_investments: true,
-                        uses_settlements: false,
-                        uses_metas: false
+                        uses_subscriptions: false
                     }
                 ];
 
@@ -1347,8 +1343,7 @@ async function setupAuthenticatedApp(page, {
                         users_using_transactions: 3,
                         users_using_cards: 2,
                         users_using_investments: 1,
-                        users_using_settlements: 1,
-                        users_using_metas: 1
+                        users_using_subscriptions: 1
                     }
                 ];
 

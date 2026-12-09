@@ -129,16 +129,16 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
             cartoes: mockCartoes
         });
 
-        // 3.1 Modal de Liquidação Antecipada (Fase 3.5)
-        await page.goto('#/faturas');
-        const settleBtn = page.locator('.settle-btn').first();
-        if (await settleBtn.isVisible()) {
-            await settleBtn.click();
-            const modal = page.locator('#creditSettlementModal');
+        // 3.1 Modal de Assinaturas na aba Faturas (360px mobile)
+        await page.goto('#/parcelas');
+        const subsBtn = page.getByRole('button', { name: 'Assinaturas' });
+        if (await subsBtn.isVisible()) {
+            await subsBtn.click();
+            const modal = page.locator('#subscriptionsModal');
             await expect(modal).toBeVisible();
 
             const modalBox = await page.evaluate(() => {
-                const card = document.querySelector('#creditSettlementModal .chart-card');
+                const card = document.querySelector('#subscriptionsModal .chart-card');
                 if (!card) return null;
                 const rect = card.getBoundingClientRect();
                 return {
@@ -149,10 +149,10 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
                 };
             });
 
-            expect(modalBox?.fitsViewportWidth, 'Modal de Liquidação deve caber na largura da viewport 360px').toBe(true);
+            expect(modalBox?.fitsViewportWidth, 'Modal de Assinaturas deve caber na largura da viewport 360px').toBe(true);
 
             // Fecha modal
-            await page.locator('#creditSettlementModal button:has-text("Cancelar")').click();
+            await page.locator('#subscriptionsModal button[aria-label="Fechar assinaturas"]').click();
             await expect(modal).toBeHidden();
         }
 

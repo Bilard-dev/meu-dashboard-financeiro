@@ -109,19 +109,6 @@ import {
 } from '../services/transactionsService.js';
 
 import {
-    fetchCreditSettlements,
-    insertCreditSettlement,
-    cancelCreditSettlement,
-    reactivateCreditSettlement,
-    deleteCreditSettlement,
-    deleteCreditSettlementByTransaction,
-    deleteCreditSettlementsByTransactionId
-} from '../services/creditSettlementService.js';
-
-import {
-    isInstallmentSettled,
-    createSettlementMap,
-    validateSettlementPayload,
     calculateEffectivePaymentOutflows,
     buildFinancialEvents
 } from '../domain/creditSettlement/settlementEngine.js';
@@ -216,17 +203,6 @@ window.transactionsUpdateCategory = updateTransactionCategory;
 window.transactionsUpdateSubcategory = updateTransactionSubcategory;
 window.transactionsUpdateCard = updateTransactionCard;
 window.transactionsUpdateDescription = updateTransactionDescription;
-window.fetchCreditSettlements = fetchCreditSettlements;
-window.insertCreditSettlement = insertCreditSettlement;
-window.cancelCreditSettlement = cancelCreditSettlement;
-window.reactivateCreditSettlement = reactivateCreditSettlement;
-window.deleteCreditSettlement = deleteCreditSettlement;
-window.deleteCreditSettlementByTransaction = deleteCreditSettlementByTransaction;
-window.deleteCreditSettlementsByTransactionId = deleteCreditSettlementsByTransactionId;
-window.isInstallmentSettled = isInstallmentSettled;
-window.createSettlementMap = createSettlementMap;
-window.validateSettlementPayload = validateSettlementPayload;
-window.creditSettlementAvailable = true;
 window.getPendingSubscriptionsForMonth = getPendingSubscriptionsForMonth;
 window.buildRetroactiveSubscriptionMonths = buildRetroactiveSubscriptionMonths;
 window.ymToHtmlMonth = ymToHtmlMonth;

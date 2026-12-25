@@ -106,4 +106,128 @@ test.describe('Transações - CRUD e Fluxo Real', () => {
         await expect(selectFatura).toHaveValue('2024-5');
     });
 
+    test('6. [AUTOCOMPLETE] Digitar descrição de compra passada em PIX NÃO muda Cartão selecionado para PIX', async ({ page }) => {
+        const histPix = {
+            id: 'tx-hist-estac-pix',
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: '2026-11-10',
+            descricao: 'Estacionamento Shopping',
+            valor: 15.00,
+            pagamento: 'PIX',
+            cartao: '',
+            parcela: '',
+            fatura_destino: 'ATUAL',
+            categoria: 'Transporte',
+            subcategoria: 'Combustível',
+            custo: 'Variável'
+        };
+
+        const { getTransactions } = await setupAuthenticatedApp(page, {
+            transactions: [histPix]
+        });
+
+        await page.getByRole('button', { name: '➕ Novo Registro' }).click();
+        await expect(page.locator('#tab-novo')).toHaveClass(/active/);
+
+        // Usuário seleciona explicitamente Cartão
+        await page.locator('#tipoSeg button[data-v="Cartão"]').click();
+        await expect(page.locator('#tipoSeg button[data-v="Cartão"]')).toHaveClass(/on/);
+        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
+
+        await page.locator('#i_valor').fill('6');
+        await page.locator('#i_descricao').fill('Estacionamento');
+
+        // Meio de pagamento DEVE continuar Cartão de Crédito (nunca trocar para PIX!)
+        await expect(page.locator('#tipoSeg button[data-v="Cartão"]')).toHaveClass(/on/);
+        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
+        await expect(page.locator('#parcWrap')).toBeVisible();
+
+        // Categoria e subcategoria são sugeridas do histórico sem citar PIX
+        await expect(page.locator('#i_categoria')).toHaveValue('Transporte');
+        await expect(page.locator('#i_subcategoria')).toHaveValue('Combustível');
+        await expect(page.locator('#nlHistoryHint')).toContainText('Transporte (Combustível)');
+        await expect(page.locator('#nlHistoryHint')).not.toContainText('PIX');
+
+        // Escolhe o cartão e salva -> salva no Cartão de Crédito!
+        await page.locator('#i_cartao').selectOption('Nubank');
+        await page.locator('#btnSalvar').click();
+        await expect(page.locator('#tab-resumo')).toHaveClass(/active/);
+
+        const saved = getTransactions().find(t => t.descricao === 'Estacionamento' && t.valor === 6);
+        expect(saved).toBeTruthy();
+        expect(saved.pagamento).toBe('Cartão de Crédito');
+        expect(saved.cartao).toBe('Nubank');
+        expect(saved.categoria).toBe('Transporte');
+    });
+
+    test('7. [AUTOCOMPLETE] Categoria escolhida manualmente não é sobrescrita e pode ser aplicada com 1 clique', async ({ page }) => {
+        const histPix = {
+            id: 'tx-hist-estac-2',
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: '2026-11-12',
+            descricao: 'Estacionamento',
+            valor: 12.00,
+            pagamento: 'PIX',
+            cartao: '',
+            parcela: '',
+            fatura_destino: 'ATUAL',
+            categoria: 'Transporte',
+            subcategoria: 'Combustível',
+            custo: 'Variável'
+        };
+
+        await setupAuthenticatedApp(page, { transactions: [histPix] });
+
+        await page.getByRole('button', { name: '➕ Novo Registro' }).click();
+        await page.locator('#tipoSeg button[data-v="Cartão"]').click();
+        await page.locator('#i_categoria').selectOption('Lazer');
+        await page.locator('#i_categoria').dispatchEvent('change');
+
+        await page.locator('#i_descricao').fill('Estacionamento');
+
+        // Não troca Cartão e preserva escolha manual "Lazer"
+        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
+        await expect(page.locator('#i_categoria')).toHaveValue('Lazer');
+        await expect(page.locator('#nlHistoryHint')).toContainText('Histórico: Transporte');
+
+        // Usuário pode aplicar se quiser com 1 clique (ainda sem sair do Cartão)
+        await page.locator('#nlHistoryHint button:has-text("Usar categoria")').click();
+        await expect(page.locator('#i_categoria')).toHaveValue('Transporte');
+        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
+    });
+
+    test('8. [AUTOCOMPLETE] Botão Desfazer limpa apenas campos auto-preenchidos mantendo Cartão selecionado', async ({ page }) => {
+        const histCard = {
+            id: 'tx-hist-estac-card',
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: '2026-11-15',
+            descricao: 'Estacionamento',
+            valor: 20.00,
+            pagamento: 'Cartão de Crédito',
+            cartao: 'Inter Black',
+            parcela: 'À vista',
+            fatura_destino: 'ATUAL',
+            categoria: 'Transporte',
+            subcategoria: 'Combustível',
+            custo: 'Variável'
+        };
+
+        await setupAuthenticatedApp(page, { transactions: [histCard] });
+
+        await page.getByRole('button', { name: '➕ Novo Registro' }).click();
+        await page.locator('#tipoSeg button[data-v="Cartão"]').click();
+        await page.locator('#i_descricao').fill('Estacionamento');
+
+        await expect(page.locator('#i_categoria')).toHaveValue('Transporte');
+        await expect(page.locator('#i_cartao')).toHaveValue('Inter Black');
+
+        await page.locator('#nlHistoryHint button:has-text("Desfazer")').click();
+        await expect(page.locator('#i_categoria')).toHaveValue('');
+        await expect(page.locator('#i_cartao')).toHaveValue('');
+        await expect(page.locator('#i_pagamento')).toHaveValue('Cartão de Crédito');
+    });
+
 });

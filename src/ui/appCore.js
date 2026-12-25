@@ -830,20 +830,20 @@ function updateFormCardLabels() {
     if (valorLabel) {
         if (isCard) {
             if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
-                valorLabel.innerText = '4. Valor da Parcela (R$) *';
+                valorLabel.innerText = 'Valor da Parcela (R$)';
             } else {
-                valorLabel.innerText = '4. Valor da Compra (R$) *';
+                valorLabel.innerText = 'Valor da Compra (R$)';
             }
         } else {
-            valorLabel.innerText = '4. Valor (R$) *';
+            valorLabel.innerText = 'Valor (R$)';
         }
     }
 
     if (faturaLabel) {
         if (pSel === 'CUSTOM' || (pSel && pSel.includes('/'))) {
-            faturaLabel.innerText = 'Primeira Parcela na Fatura *';
+            faturaLabel.innerText = 'Primeira Parcela na Fatura';
         } else {
-            faturaLabel.innerText = 'Fatura de Pagamento *';
+            faturaLabel.innerText = 'Fatura de Pagamento';
         }
     }
 }
@@ -921,7 +921,11 @@ function renderTopCategoryChips() {
 function quickSelectCategory(catName) {
     const iCat = document.getElementById('i_categoria');
     if (iCat) iCat.value = catName;
-    onCategoryChange('i_categoria', 'i_subcategoria');
+    if (typeof handleFormCategoryChange === 'function') {
+        handleFormCategoryChange(catName);
+    } else {
+        onCategoryChange('i_categoria', 'i_subcategoria');
+    }
 }
 
 function onCategoryChange(catSelectId, subSelectId) {

@@ -99,6 +99,7 @@ async function addOrUpdateTransaction(e, isBatch = false) {
                 document.getElementById('i_descricao').value = '';
                 document.getElementById('i_valor').value = '';
                 document.getElementById('i_tags').value = '';
+                if (typeof resetHistoryAutoState === 'function') resetHistoryAutoState();
                 setTimeout(() => { document.getElementById('i_valor')?.focus(); }, 50);
             } else {
                 cancelEdit();
@@ -399,6 +400,7 @@ function editTransaction(id) {
     }
     setFormTipo(item.rawTipo === 'Receita' || item.type === 'RECEITA' ? 'Receita' : 'Despesa');
     setFormPayment(item.pagamento || (item.cartao ? 'Cartão de Crédito' : 'PIX'));
+    if (typeof resetHistoryAutoState === 'function') resetHistoryAutoState();
     document.getElementById('btnSalvar').innerText = "Atualizar Registro";
     document.getElementById('btnCancelarEdicao').style.display = "inline-block";
     document.getElementById('tabNovoBtn').innerText = "✏️ Editando...";

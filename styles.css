@@ -2011,14 +2011,77 @@
         }
         .nl-extra {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
             gap: 12px;
+            margin-top: 2px;
+        }
+        .nl-card-box {
+            grid-column: 1 / -1;
+            background: rgba(148, 163, 184, 0.05);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .nl-card-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 12px;
+        }
+        .nl-field-inner {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .nl-field-inner label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+        .nl-field select.input-field,
+        .nl-field input.input-field,
+        .nl-field-inner select.input-field,
+        .nl-field-inner input.input-field {
+            width: 100%;
+            min-width: 0;
         }
         .nl-hint {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
             font-size: 12px;
             color: var(--green);
             min-height: 0;
-            margin-top: 4px;
+            margin-top: 6px;
+        }
+        .nl-hint.is-suggestion {
+            color: var(--muted);
+        }
+        .nl-hint-btn {
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .nl-hint-btn:hover {
+            background: rgba(148, 163, 184, 0.24);
+        }
+        .nl-hint-btn.apply {
+            background: rgba(37, 99, 235, 0.15);
+            color: var(--accent);
+            border-color: rgba(37, 99, 235, 0.35);
+        }
+        .nl-hint-btn.apply:hover {
+            background: rgba(37, 99, 235, 0.25);
         }
         .nl-hint:empty {
             display: none;
@@ -2026,7 +2089,8 @@
         .nl-mf {
             display: flex;
             align-items: center;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
             margin-top: 16px;
             padding-top: 14px;
             border-top: 1px solid var(--line);
@@ -2034,14 +2098,21 @@
         .nl-kbd {
             margin-right: auto;
             color: var(--muted);
-            font-size: 12px;
+            font-size: 11.5px;
+            line-height: 1.35;
         }
         .nl-btn {
+            width: auto !important;
             border-radius: 10px;
             font-weight: 700;
-            padding: 10px 18px;
+            padding: 10px 16px;
             font-size: 13px;
+            white-space: nowrap;
+            flex-shrink: 0;
             cursor: pointer;
+        }
+        .nl-mf .btn-primary.nl-btn {
+            min-width: 116px;
         }
         .nl-btn.ghost {
             background: var(--field);
@@ -6900,7 +6971,10 @@ body.light-theme .extrato-cat-select {
 
 @media (max-width: 560px) {
             .nl-kbd { display: none; }
-            .nl-mf .nl-btn { flex: 1; padding: 11px 8px; }
+            .nl-g2 { grid-template-columns: 1fr 1.18fr; gap: 8px; }
+            .nl-card-grid-2 { grid-template-columns: 1fr; }
+            .nl-extra { grid-template-columns: 1fr; }
+            .nl-mf .nl-btn { flex: 1; padding: 11px 10px; width: auto !important; }
             .nl-field { margin-top: 8px; }
 
             .forecast-month-grid {

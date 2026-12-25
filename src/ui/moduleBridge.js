@@ -122,6 +122,10 @@ import {
 } from '../domain/subscriptions/subscriptionEngine.js';
 
 import {
+    findBestHistoryMatch
+} from '../domain/transactions/historyAutocomplete.js';
+
+import {
     calculateExtratoFilterSummary,
     calculateExtratoSideInsights
 } from '../domain/analytics/extratoSummary.js';
@@ -204,6 +208,7 @@ window.transactionsUpdateSubcategory = updateTransactionSubcategory;
 window.transactionsUpdateCard = updateTransactionCard;
 window.transactionsUpdateDescription = updateTransactionDescription;
 window.getPendingSubscriptionsForMonth = getPendingSubscriptionsForMonth;
+window.findBestHistoryMatch = findBestHistoryMatch;
 window.buildRetroactiveSubscriptionMonths = buildRetroactiveSubscriptionMonths;
 window.ymToHtmlMonth = ymToHtmlMonth;
 window.htmlMonthToYm = htmlMonthToYm;

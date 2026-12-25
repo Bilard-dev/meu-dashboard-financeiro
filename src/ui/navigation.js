@@ -232,6 +232,11 @@ function switchTab(tabId, updateUrl = true) {
             renderTopCategoryChips();
             togglePaymentFields();
             updateDynamicFaturaDropdown();
+            if (!(document.getElementById('i_descricao')?.value || '').trim()) {
+                resetHistoryAutoState();
+            }
+        } else {
+            clearNlHistoryHint();
         }
         setTimeout(() => { document.getElementById('i_valor')?.focus(); }, 50);
     }
@@ -268,6 +273,7 @@ function setFormMode(mode) {
     const parcWrap = document.getElementById('parcWrap');
     const valLabel = document.getElementById('i_valor_label');
     const descInput = document.getElementById('i_descricao');
+    const prevTipo = iTipo ? iTipo.value : 'Despesa';
 
     let normalizedMode = mode;
     if (mode === 'Receita' || mode === 'Entrada') normalizedMode = 'Entrada';
@@ -314,6 +320,15 @@ function setFormMode(mode) {
 
     onTypeChange();
     togglePaymentFields();
+
+    const nextTipo = iTipo ? iTipo.value : 'Despesa';
+    if (prevTipo !== nextTipo) {
+        resetHistoryAutoState({ revertFields: true });
+    }
+    const editId = document.getElementById('edit_id')?.value;
+    if (!editId && descInput && descInput.value.trim().length >= 3) {
+        handleDescHistoryAutocomplete(descInput.value);
+    }
 }
 
 function setFormTipo(tipo) {
@@ -378,7 +393,63 @@ function revealTagsField() {
     if (tagInput) tagInput.focus();
 }
 
-function handleFormCategoryChange(catName) {
+let historyAutoState = {
+    appliedCat: '',
+    appliedSub: '',
+    appliedCard: '',
+    lastMatch: null
+};
+
+function selectHasOption(selectEl, value) {
+    if (!selectEl || !value) return false;
+    return Array.from(selectEl.options).some(opt => opt.value === value);
+}
+
+function clearNlHistoryHint() {
+    const hint = document.getElementById('nlHistoryHint');
+    if (hint) hint.innerHTML = '';
+}
+
+function syncTopCategoryChipsHighlight(catName) {
+    document.querySelectorAll('#topCategoriesChips button').forEach(b => {
+        b.classList.toggle('active', Boolean(catName) && b.innerText === catName);
+    });
+}
+
+function resetHistoryAutoState({ revertFields = false } = {}) {
+    if (revertFields) {
+        const catSelect = document.getElementById('i_categoria');
+        const subSelect = document.getElementById('i_subcategoria');
+        const cardSelect = document.getElementById('i_cartao');
+
+        if (catSelect && historyAutoState.appliedCat && catSelect.value === historyAutoState.appliedCat) {
+            catSelect.value = '';
+            onCategoryChange('i_categoria', 'i_subcategoria');
+            syncTopCategoryChipsHighlight('');
+            if (subSelect) subSelect.value = '';
+            const subWrap = document.getElementById('subWrap');
+            const addSubBtn = document.getElementById('addSubBtn');
+            if (subWrap) subWrap.style.display = 'none';
+            if (addSubBtn) addSubBtn.style.display = 'inline-block';
+        } else if (subSelect && historyAutoState.appliedSub && subSelect.value === historyAutoState.appliedSub) {
+            subSelect.value = '';
+        }
+
+        if (cardSelect && historyAutoState.appliedCard && cardSelect.value === historyAutoState.appliedCard) {
+            cardSelect.value = '';
+        }
+    }
+
+    historyAutoState = {
+        appliedCat: '',
+        appliedSub: '',
+        appliedCard: '',
+        lastMatch: null
+    };
+    clearNlHistoryHint();
+}
+
+function handleFormCategoryChange(catName, { isAuto = false } = {}) {
     onCategoryChange('i_categoria', 'i_subcategoria');
     const subSelect = document.getElementById('i_subcategoria');
     if (subSelect) subSelect.value = '';
@@ -390,10 +461,23 @@ function handleFormCategoryChange(catName) {
         addSubBtn.style.display = 'inline-block';
     }
 
-    // Destaca o chip clicado correspondente
-    document.querySelectorAll('#topCategoriesChips button').forEach(b => {
-        b.classList.toggle('active', b.innerText === catName);
-    });
+    syncTopCategoryChipsHighlight(catName);
+
+    if (!isAuto) {
+        historyAutoState.appliedCat = '';
+        historyAutoState.appliedSub = '';
+        refreshHistoryHintOnly();
+    }
+}
+
+function handleFormSubcategoryChange() {
+    historyAutoState.appliedSub = '';
+    refreshHistoryHintOnly();
+}
+
+function handleFormCardChange() {
+    historyAutoState.appliedCard = '';
+    refreshHistoryHintOnly();
 }
 
 function resetSubAndTagsOnBatch() {
@@ -401,54 +485,165 @@ function resetSubAndTagsOnBatch() {
     const tagWrap = document.getElementById('tagWrap');
     const addSubBtn = document.getElementById('addSubBtn');
     const addTagBtn = document.getElementById('addTagBtn');
-    const hint = document.getElementById('nlHistoryHint');
 
     if (subWrap) subWrap.style.display = 'none';
     if (tagWrap) tagWrap.style.display = 'none';
     if (addSubBtn) addSubBtn.style.display = 'inline-block';
     if (addTagBtn) addTagBtn.style.display = 'inline-block';
-    if (hint) hint.textContent = '';
+    resetHistoryAutoState();
 }
 
-function handleDescHistoryAutocomplete(val) {
+function renderHistoryHint(match, { didAutoApplyCat = false, didAutoApplySub = false, appliedCardName = '' } = {}) {
     const hint = document.getElementById('nlHistoryHint');
-    if (!val || val.trim().length < 3) {
-        if (hint) hint.textContent = '';
+    if (!hint || !match) return;
+
+    const safeCat = escapeHtml(match.category || '');
+    const safeSub = match.subCat ? escapeHtml(match.subCat) : '';
+    const label = safeSub ? `${safeCat} (${safeSub})` : safeCat;
+
+    const catSelect = document.getElementById('i_categoria');
+    const subSelect = document.getElementById('i_subcategoria');
+    const cardSelect = document.getElementById('i_cartao');
+    const isCardMode = document.getElementById('i_pagamento')?.value === 'Cartão de Crédito';
+
+    if (didAutoApplyCat || didAutoApplySub || appliedCardName) {
+        const cardBit = appliedCardName ? ` • <b>${escapeHtml(appliedCardName)}</b>` : '';
+        hint.className = 'nl-hint';
+        hint.innerHTML = `<span>✓ Preenchido pelo histórico: <b>${label}</b>${cardBit}</span><button type="button" class="nl-hint-btn" onclick="undoHistoryAutoFill()">Desfazer</button>`;
         return;
     }
-    const clean = val.trim().toLowerCase();
-    const match = (globalData || []).find(d => (d.desc || '').toLowerCase().startsWith(clean))
-        || (globalData || []).find(d => (d.desc || '').toLowerCase().includes(clean));
 
-    if (!match) {
-        if (hint) hint.textContent = '';
+    const curCat = catSelect ? catSelect.value : '';
+    const curSub = subSelect ? subSelect.value : '';
+    const catDiffers = Boolean(match.category && selectHasOption(catSelect, match.category) && curCat !== match.category);
+    const subDiffers = Boolean(match.subCat && curCat === match.category && curSub !== match.subCat && selectHasOption(subSelect, match.subCat));
+
+    if (catDiffers || subDiffers) {
+        hint.className = 'nl-hint is-suggestion';
+        hint.innerHTML = `<span>💡 Histórico: <b>${label}</b></span><button type="button" class="nl-hint-btn apply" onclick="applyHistoryCategorySuggestion()">Usar categoria</button>`;
         return;
     }
 
-    if (match.category) {
-        const catSelect = document.getElementById('i_categoria');
-        if (catSelect && (!catSelect.value || catSelect.value === '')) {
-            catSelect.value = match.category;
-            handleFormCategoryChange(match.category);
+    if (isCardMode && match.cartao && cardSelect && cardSelect.value !== match.cartao && selectHasOption(cardSelect, match.cartao)) {
+        const safeCard = escapeHtml(match.cartao);
+        hint.className = 'nl-hint is-suggestion';
+        hint.innerHTML = `<span>💳 Cartão usado antes: <b>${safeCard}</b></span><button type="button" class="nl-hint-btn apply" onclick="applyHistoryCardSuggestion()">Usar ${safeCard}</button>`;
+        return;
+    }
+
+    hint.innerHTML = '';
+}
+
+function refreshHistoryHintOnly() {
+    if (!historyAutoState.lastMatch) {
+        clearNlHistoryHint();
+        return;
+    }
+    const catSelect = document.getElementById('i_categoria');
+    const subSelect = document.getElementById('i_subcategoria');
+    const cardSelect = document.getElementById('i_cartao');
+    const didAutoApplyCat = Boolean(historyAutoState.appliedCat && catSelect && catSelect.value === historyAutoState.appliedCat);
+    const didAutoApplySub = Boolean(historyAutoState.appliedSub && subSelect && subSelect.value === historyAutoState.appliedSub);
+    const appliedCardName = (historyAutoState.appliedCard && cardSelect && cardSelect.value === historyAutoState.appliedCard)
+        ? historyAutoState.appliedCard
+        : '';
+
+    renderHistoryHint(historyAutoState.lastMatch, { didAutoApplyCat, didAutoApplySub, appliedCardName });
+}
+
+function applyHistorySuggestionFields(match, { forceCategory = false, forceCard = false } = {}) {
+    if (!match) return;
+
+    const catSelect = document.getElementById('i_categoria');
+    const subSelect = document.getElementById('i_subcategoria');
+    const cardSelect = document.getElementById('i_cartao');
+    const isCardMode = document.getElementById('i_pagamento')?.value === 'Cartão de Crédito';
+
+    let didAutoApplyCat = false;
+    let didAutoApplySub = false;
+    let appliedCardName = '';
+
+    // 1. Categoria: só preenche se estiver vazia, se já foi preenchida pelo próprio autocomplete ou se usuário clicou em "Usar categoria"
+    if (match.category && catSelect && selectHasOption(catSelect, match.category)) {
+        const canApplyCat = forceCategory || !catSelect.value || catSelect.value === historyAutoState.appliedCat;
+        if (canApplyCat) {
+            if (catSelect.value !== match.category) {
+                catSelect.value = match.category;
+                handleFormCategoryChange(match.category, { isAuto: true });
+            }
+            historyAutoState.appliedCat = match.category;
+            didAutoApplyCat = true;
         }
     }
 
-    if (match.subCat && match.subCat.trim() !== '') {
-        const subWrap = document.getElementById('subWrap');
-        const addSubBtn = document.getElementById('addSubBtn');
-        const subSelect = document.getElementById('i_subcategoria');
-        if (subWrap) subWrap.style.display = 'block';
-        if (addSubBtn) addSubBtn.style.display = 'none';
-        if (subSelect) subSelect.value = match.subCat;
+    // 2. Subcategoria: somente se a categoria atual bater com a do histórico
+    if (match.subCat && match.subCat.trim() !== '' && catSelect && catSelect.value === match.category && subSelect) {
+        if (selectHasOption(subSelect, match.subCat)) {
+            const canApplySub = forceCategory || !subSelect.value || subSelect.value === historyAutoState.appliedSub;
+            if (canApplySub) {
+                const subWrap = document.getElementById('subWrap');
+                const addSubBtn = document.getElementById('addSubBtn');
+                if (subWrap) subWrap.style.display = 'block';
+                if (addSubBtn) addSubBtn.style.display = 'none';
+                subSelect.value = match.subCat;
+                historyAutoState.appliedSub = match.subCat;
+                didAutoApplySub = true;
+            }
+        }
     }
 
-    if (match.pagamento) {
-        setFormPayment(match.pagamento);
+    // 3. Cartão: apenas se o usuário JÁ está em modo Cartão (nunca muda de PIX para Cartão nem de Cartão para PIX!)
+    if (isCardMode && match.cartao && cardSelect && selectHasOption(cardSelect, match.cartao)) {
+        const canApplyCard = forceCard || !cardSelect.value || cardSelect.value === historyAutoState.appliedCard;
+        if (canApplyCard) {
+            cardSelect.value = match.cartao;
+            historyAutoState.appliedCard = match.cartao;
+            appliedCardName = match.cartao;
+        }
     }
 
-    if (hint) {
-        hint.textContent = 'Preenchido pelo histórico: ' + match.category + (match.subCat ? ' (' + match.subCat + ')' : '') + ' · ' + (match.pagamento || 'PIX');
+    renderHistoryHint(match, { didAutoApplyCat, didAutoApplySub, appliedCardName });
+}
+
+function applyHistoryCategorySuggestion() {
+    if (!historyAutoState.lastMatch) return;
+    applyHistorySuggestionFields(historyAutoState.lastMatch, { forceCategory: true, forceCard: false });
+}
+
+function applyHistoryCardSuggestion() {
+    if (!historyAutoState.lastMatch) return;
+    applyHistorySuggestionFields(historyAutoState.lastMatch, { forceCategory: false, forceCard: true });
+}
+
+function undoHistoryAutoFill() {
+    resetHistoryAutoState({ revertFields: true });
+}
+
+function handleDescHistoryAutocomplete(val) {
+    if (document.getElementById('edit_id')?.value) {
+        clearNlHistoryHint();
+        return;
     }
+
+    if (!val || val.trim().length < 3) {
+        resetHistoryAutoState({ revertFields: true });
+        return;
+    }
+
+    const targetTipo = document.getElementById('i_tipo')?.value || 'Despesa';
+    const preferredPagamento = document.getElementById('i_pagamento')?.value || '';
+
+    const match = typeof window.findBestHistoryMatch === 'function'
+        ? window.findBestHistoryMatch(val, globalData || [], { targetTipo, preferredPagamento })
+        : null;
+
+    if (!match) {
+        resetHistoryAutoState({ revertFields: true });
+        return;
+    }
+
+    historyAutoState.lastMatch = match;
+    applyHistorySuggestionFields(match, { forceCategory: false, forceCard: false });
 }
 
 

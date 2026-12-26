@@ -103,6 +103,8 @@ test.describe('Fase 4.0 — M4.0-A: Fundação Responsiva e Eliminação de Over
 
             // Aba Análise
             await page.goto('#/analise');
+            await page.locator('#an_mes').selectOption('all');
+            await page.locator('#anFiltrosAvancadosSection summary').click();
             const analiseTable = page.locator('#analiseTableBody');
             await expect(analiseTable).toBeVisible();
 

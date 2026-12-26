@@ -280,9 +280,14 @@ function renderForecastTab() {
             charts.forecast = null;
         }
 
+        const isLight = document.body.classList.contains('light-theme');
+        const tickColor = isLight ? '#475569' : '#94a3b8';
+        const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.12)';
+        const defaultBarColor = isLight ? '#cbd5e1' : '#475569';
+
         const labels = forecastData.map(m => m.shortLabel);
         const values = forecastData.map(m => m.totalComprometido);
-        const bgColors = forecastData.map(m => m.yearMonth === selectedForecastYm ? '#3b82f6' : '#475569');
+        const bgColors = forecastData.map(m => m.yearMonth === selectedForecastYm ? '#3b82f6' : defaultBarColor);
 
         charts.forecast = new Chart(chartCanvas, {
             type: 'bar',
@@ -310,11 +315,17 @@ function renderForecastTab() {
                     }
                 },
                 scales: {
+                    x: {
+                        ticks: { color: tickColor },
+                        grid: { display: false }
+                    },
                     y: {
                         beginAtZero: true,
                         ticks: {
+                            color: tickColor,
                             callback: function(value) { return 'R$ ' + value; }
-                        }
+                        },
+                        grid: { color: gridColor }
                     }
                 },
                 onClick: (e, active) => {

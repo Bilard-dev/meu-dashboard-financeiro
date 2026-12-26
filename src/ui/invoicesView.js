@@ -314,7 +314,7 @@ function renderParcelasTab() {
     if (filteredItemsNoMes.length === 0) {
         tbody.innerHTML = `
             <tr class="fatura-empty-row">
-                <td colspan="7" style="text-align:center; color:#8d9bbd; padding:48px 16px; font-size:14px;">
+                <td colspan="7" style="text-align:center; color:var(--muted); padding:48px 16px; font-size:14px;">
                     Nenhum lançamento encontrado para a fatura de ${capMonth}/${targetYear}.
                 </td>
             </tr>
@@ -406,14 +406,14 @@ function renderParcelasTab() {
                 parcelaHtml = `
                     <div class="fatura-avista-wrap">
                         <svg class="fatura-lightning-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="#fbbf6a" stroke="#fbbf6a" stroke-width="1"/>
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="var(--amber)" stroke="var(--amber)" stroke-width="1"/>
                         </svg>
                         <span class="fatura-avista-text">À vista</span>
                     </div>
                 `;
                 restanteHtml = `
                     <div class="fatura-quitado-wrap">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M20 6L9 17l-5-5"/>
                         </svg>
                         <span>Quitado</span>

@@ -4,7 +4,11 @@ import {
     calculatePeriodDivisors,
     calculateAverageValue,
     compareWithCurrentMonth,
-    filterCurrentMonthRealized
+    filterCurrentMonthRealized,
+    splitFixedVsVariableExpenses,
+    aggregateRecurringExpenses,
+    buildMonthlyPaymentTrend,
+    projectEndOfMonthSpending
 } from '../../src/domain/analytics/analyticsEngine.js';
 
 describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (Fase 4.7-A)', () => {
@@ -215,5 +219,73 @@ describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (F
 
         assert.equal(totalPix + totalCartao + totalDinheiro, totalGeral);
         assert.equal(pix.length + cartao.length + dinheiro.length, despesas.length);
+    });
+
+    it('16. splitFixedVsVariableExpenses separa gastos comprometidos (Fixo/Parcelas/Assinaturas) de cortáveis (Variável)', () => {
+        const res = splitFixedVsVariableExpenses([
+            { id: '1', custo: 'Fixo', category: 'Moradia', parcela: '', value: 2000 },
+            { id: '2', custo: 'Variável', category: 'Eletrônicos', parcela: '2/10', value: 300 },
+            { id: '3', custo: 'Variável', category: 'Assinaturas', parcela: '', value: 55.90 },
+            { id: '4', custo: 'Variável', category: 'Alimentação', parcela: '', value: 500 },
+            { id: '5', custo: 'Variável', category: 'Transporte', parcela: '', value: 144.10 }
+        ]);
+        assert.equal(res.fixedTotal, 2355.90);
+        assert.equal(res.fixedCount, 3);
+        assert.equal(res.variableTotal, 644.10);
+        assert.equal(res.variableCount, 2);
+        assert.equal(res.total, 3000);
+        assert.ok(Math.abs((res.fixedPct + res.variablePct) - 100) < 0.01);
+    });
+
+    it('17. aggregateRecurringExpenses agrupa por descrição ignorando [Tags] e acentos e prioriza recorrências', () => {
+        const res = aggregateRecurringExpenses([
+            { desc: 'Estacionamento', rawDate: '2026-12-01', category: 'Transporte', subCat: 'Estacionamento', pagamento: 'PIX', value: 15 },
+            { desc: '[Viagem] estacionamento ', rawDate: '2026-12-05', category: 'Transporte', subCat: 'Estacionamento', pagamento: 'Cartão de Crédito', cartao: 'Nubank', value: 25 },
+            { desc: 'Compra Única Cara', rawDate: '2026-12-10', category: 'Lazer', pagamento: 'PIX', value: 500 },
+            { desc: 'Café Padaria', rawDate: '2026-12-02', category: 'Alimentação', pagamento: 'PIX', value: 12 },
+            { desc: 'Cafe Padaria', rawDate: '2026-12-09', category: 'Alimentação', pagamento: 'PIX', value: 18 }
+        ], 5);
+
+        assert.equal(res.recurringCount, 2);
+        assert.equal(res.items[0].key, 'estacionamento');
+        assert.equal(res.items[0].count, 2);
+        assert.equal(res.items[0].total, 40);
+        assert.equal(res.items[0].avgValue, 20);
+        assert.equal(res.items[1].key, 'cafe padaria');
+        assert.equal(res.items[1].count, 2);
+        assert.equal(res.items[1].total, 30);
+    });
+
+    it('18. buildMonthlyPaymentTrend calcula evolução dos últimos 6 meses por PIX, Cartão e Outros respeitando filtros', () => {
+        const now = new Date('2026-12-15T12:00:00');
+        const txs = [
+            { type: 'DESPESA', year: 2026, month: 9, pagamento: 'PIX', category: 'Alimentação', value: 300 },
+            { type: 'DESPESA', year: 2026, month: 10, pagamento: 'Cartão de Crédito', cartao: 'Nubank', category: 'Alimentação', value: 600 },
+            { type: 'DESPESA', year: 2026, month: 11, pagamento: 'PIX', category: 'Lazer', value: 200 },
+            { type: 'DESPESA', year: 2026, month: 11, pagamento: 'Dinheiro', category: 'Alimentação', value: 100 },
+            { type: 'RECEITA', year: 2026, month: 11, pagamento: 'PIX', category: 'Salário', value: 5000 }
+        ];
+
+        const fullTrend = buildMonthlyPaymentTrend(txs, 6, now);
+        assert.equal(fullTrend.months.length, 6);
+        assert.equal(fullTrend.months[3].ym, '2026-9');
+        assert.equal(fullTrend.months[3].pix, 300);
+        assert.equal(fullTrend.months[4].cartao, 600);
+        assert.equal(fullTrend.months[5].pix, 200);
+        assert.equal(fullTrend.months[5].outros, 100);
+        assert.equal(fullTrend.months[5].total, 300);
+        assert.equal(fullTrend.avgTotal, 400); // (300 + 600 + 300) / 3 meses com gasto
+
+        const foodTrend = buildMonthlyPaymentTrend(txs, 6, now, { catVal: 'Alimentação' });
+        assert.equal(foodTrend.months[5].pix, 0);
+        assert.equal(foodTrend.months[5].outros, 100);
+    });
+
+    it('19. projectEndOfMonthSpending projeta fechamento com base nos dias decorridos', () => {
+        const res = projectEndOfMonthSpending(1000, new Date('2026-12-10T12:00:00'));
+        assert.equal(res.daysElapsed, 10);
+        assert.equal(res.daysInMonth, 31);
+        assert.equal(res.dailyRate, 100);
+        assert.equal(res.projectedTotal, 3100);
     });
 });

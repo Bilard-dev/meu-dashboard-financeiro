@@ -368,54 +368,85 @@
 
             <!-- ABA: ANÁLISE INTELIGENTE DE GASTOS (ETAPA 2) -->
             <div id="tab-analise" class="tab-content">
-                <!-- CABEÇALHO DA ANÁLISE E SELETOR DE MÊS -->
-                <div class="chart-card" style="padding: 14px 18px; margin-bottom: 14px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                <!-- BLOCO 1: CONTROLE RÁPIDO (PERÍODO + PIX / CARTÃO / OUTROS) -->
+                <div class="chart-card an-hero-card">
+                    <div class="an-hero-top">
                         <div>
                             <h2 class="chart-title" style="font-size: 1.15rem; margin-bottom: 0.15rem; display:flex; align-items:center; gap:0.45rem;">
-                                <span>📊</span> Análise Inteligente de Gastos
+                                <span>📊</span> Análise de Gastos
                             </h2>
-                            <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">Visão prática e objetiva das suas finanças e principais saídas.</p>
+                            <p style="color: var(--text-muted); font-size: 0.82rem; margin: 0;">Rastreie rapidamente para onde vai seu PIX, seu Cartão e onde dá para cortar.</p>
                         </div>
-                        <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
-                            <label for="an_mes" style="font-weight:600; font-size:0.82rem; color:var(--text-muted);">Mês em Análise:</label>
-                            <select id="an_mes" class="input-field" style="min-width: 230px; max-width: 300px; width: auto; padding: 0.42rem 0.7rem; font-weight: 700; margin: 0;" onchange="onAnalisePeriodChange()"></select>
-                            <button type="button" class="reset-btn" onclick="resetAnaliseFilters()" style="padding:0.42rem 0.75rem; font-size:0.82rem;">🔄 Atualizar</button>
+                        <div class="an-period-controls">
+                            <label for="an_mes" class="an-inline-label">Período:</label>
+                            <select id="an_mes" class="input-field an-period-select" onchange="onAnalisePeriodChange()"></select>
+                            <button type="button" class="reset-btn" onclick="resetAnaliseFilters()" title="Voltar para o mês atual e limpar filtros" style="padding:0.42rem 0.75rem; font-size:0.82rem;">🔄 Resetar</button>
+                        </div>
+                    </div>
+
+                    <div class="an-hero-filters-row">
+                        <div class="an-pay-seg" id="anPaySeg" role="group" aria-label="Filtrar meio de pagamento">
+                            <button type="button" data-pay="all" class="on" onclick="setAnalisePayFilter('all')">Todos</button>
+                            <button type="button" data-pay="PIX" onclick="setAnalisePayFilter('PIX')">⚡ PIX</button>
+                            <button type="button" data-pay="Cartão de Crédito" onclick="setAnalisePayFilter('Cartão de Crédito')">💳 Cartão</button>
+                            <button type="button" data-pay="__OUTROS__" onclick="setAnalisePayFilter('__OUTROS__')">💵 Outros</button>
+                        </div>
+
+                        <div id="an_top_cartao_wrap" class="an-top-card-wrap" style="display:none;">
+                            <select id="an_top_cartao" class="input-field an-compact-select" aria-label="Filtrar cartão específico" onchange="setAnaliseTopCardFilter(this.value)">
+                                <option value="all">Todos os Cartões</option>
+                            </select>
+                        </div>
+
+                        <div id="anActiveFilterBadge" class="an-active-chip" style="display:none;">
+                            <span id="anActiveFilterText"></span>
+                            <button type="button" onclick="clearAnaliseFocusFilters()" aria-label="Remover filtro">✕</button>
+                        </div>
+                    </div>
+
+                    <div id="anEmptyMonthBanner" class="an-empty-month-banner" style="display:none;">
+                        <span>Sem despesas registradas neste mês ainda.</span>
+                        <div class="an-empty-month-actions">
+                            <button type="button" class="an-link-btn" onclick="quickSwitchAnalisePeriod('last_month')">Ver mês anterior</button>
+                            <button type="button" class="an-link-btn" onclick="quickSwitchAnalisePeriod('all')">Ver todo o histórico</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- CARDS DE RESUMO E COMPARATIVO DIRETO COM O MÊS ANTERIOR -->
+                <!-- BLOCO 2: 4 INDICADORES ACIONÁVEIS -->
                 <div class="kpi-container compact-kpis" style="margin-bottom: 14px;">
                     <div class="kpi-card" style="border-left: 4px solid var(--danger);">
                         <div>
-                            <div class="kpi-title">Total de Gastos no Mês</div>
+                            <div class="kpi-title" id="an-total-gasto-title">Gasto no Período</div>
                             <div class="kpi-value" id="an-total-gasto" style="color: var(--danger);">R$ 0,00</div>
                         </div>
-                        <div class="kpi-details" style="margin-top: 0.5rem;">
-                            <span id="an-comparativo-badge" class="tag-status tag-done" style="font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                                <span>≈</span> Comparando com mês anterior...
+                        <div class="kpi-details" style="margin-top: 0.45rem;">
+                            <span id="an-comparativo-badge" class="tag-status tag-done" style="font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span>≈</span> Calculando...
                             </span>
                         </div>
                     </div>
 
                     <div class="kpi-card" style="border-left: 4px solid var(--blue);">
                         <div>
-                            <div class="kpi-title">Média Diária de Gastos</div>
+                            <div class="kpi-title" id="an-media-diaria-title">Ritmo Diário</div>
                             <div class="kpi-value" id="an-media-diaria" style="color: var(--text);">R$ 0,00</div>
                         </div>
-                        <div class="kpi-details" id="an-media-diaria-detalhe" style="margin-top: 0.5rem;">
-                            <small style="color: var(--text-muted);">Calculado sobre os dias do mês</small>
+                        <div class="kpi-details" id="an-media-diaria-detalhe" style="margin-top: 0.45rem;">
+                            <small style="color: var(--text-muted);">Calculado sobre os dias do período</small>
                         </div>
                     </div>
 
                     <div class="kpi-card" style="border-left: 4px solid var(--amber);">
                         <div>
-                            <div class="kpi-title">Categoria Mais Pesada</div>
-                            <div class="kpi-value" id="an-top-categoria" style="color: var(--amber); font-size: 1.25rem;">-</div>
+                            <div class="kpi-title">Cortável vs Comprometido</div>
+                            <div class="kpi-value" id="an-variavel-vs-fixo" style="color: var(--text); font-size: 0.95rem; display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
+                                <span>Variável: <b id="an-total-variavel" style="color: var(--amber);">R$ 0,00</b></span>
+                                <span>Fixo/Parc.: <b id="an-total-fixo" style="color: var(--text-muted);">R$ 0,00</b></span>
+                            </div>
                         </div>
-                        <div class="kpi-details" id="an-top-categoria-detalhe" style="margin-top: 0.5rem;">
-                            <small style="color: var(--text-muted);">R$ 0,00 (0% do mês)</small>
+                        <div class="kpi-details" id="an-variavel-detalhe" style="margin-top: 0.35rem;">
+                            <small style="color: var(--text-muted);">Onde você consegue economizar já</small>
                         </div>
                     </div>
 
@@ -427,11 +458,67 @@
                                 <span>Cartão: <b id="an-total-cartao" style="color: var(--primary);">R$ 0,00</b></span>
                             </div>
                         </div>
+                        <div class="an-split-bar" id="an-pix-cartao-bar" aria-hidden="true">
+                            <span class="an-split-pix" id="an-split-pix-bar" style="width: 0%;"></span>
+                            <span class="an-split-card" id="an-split-card-bar" style="width: 0%;"></span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- 🧠 ASSISTENTE FINANCEIRO DE INSIGHTS AUTOMÁTICOS (ANÁLISE OBJETIVA) -->
-                <div id="smartInsightsSection" class="smart-insights-section" style="margin-bottom: 1.25rem;">
+                <!-- BLOCO 3: ONDE ESTÁ INDO & ONDE CORTAR -->
+                <div class="an-grid-2col">
+                    <!-- COLUNA 1: CATEGORIAS COM DRILL-DOWN DE SUBCATEGORIAS -->
+                    <div class="chart-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom: 0.75rem;">
+                            <div>
+                                <h3 class="chart-title" style="font-size: 1.02rem; margin:0;">🥧 Para onde foi (Categorias)</h3>
+                                <small style="color: var(--text-muted); font-size: 0.75rem;">Clique em uma categoria para abrir as subcategorias</small>
+                            </div>
+                            <span id="an-cat-count-badge" class="tag-status" style="font-size: 0.72rem; background: var(--panel2); color: var(--text-muted);">0 categorias</span>
+                        </div>
+
+                        <div style="position: relative; max-width: 190px; max-height: 190px; height: 190px; margin: 0 auto 0.9rem auto;">
+                            <canvas id="anDonutChart"></canvas>
+                        </div>
+
+                        <!-- LISTA CLICÁVEL COM DRILL-DOWN DE SUBCATEGORIAS -->
+                        <div id="anCategoryBarsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+                    </div>
+
+                    <!-- COLUNA 2: ONDE CORTAR (MAIS REPETIDOS / MAIORES GASTOS) -->
+                    <div class="chart-card">
+                        <div class="an-card-head-switch">
+                            <div>
+                                <h3 class="chart-title" style="font-size: 1.02rem; margin:0;" id="anRightCardTitle">🔄 Onde mais se repete</h3>
+                                <small style="color: var(--text-muted); font-size: 0.75rem;" id="anRightCardSub">Gastos frequentes no PIX/Cartão — clique para ver os lançamentos</small>
+                            </div>
+                            <div class="an-mini-seg" id="anRightModeSeg" role="group" aria-label="Alternar visão de gastos">
+                                <button type="button" data-mode="recurring" class="on" onclick="setAnaliseRightMode('recurring')">Repetidos</button>
+                                <button type="button" data-mode="top" onclick="setAnaliseRightMode('top')">Maiores</button>
+                            </div>
+                        </div>
+
+                        <div id="anRecurringList" class="top-expenses-list"></div>
+                        <div id="anTopExpensesList" class="top-expenses-list" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- BLOCO 4: EVOLUÇÃO DOS ÚLTIMOS 6 MESES (PIX VS CARTÃO) -->
+                <div class="chart-card" style="margin-bottom: 14px; padding: 14px 18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 0.75rem;">
+                        <div>
+                            <h3 class="chart-title" style="font-size: 1.02rem; margin:0;">📈 Evolução dos Últimos 6 Meses (PIX vs Cartão)</h3>
+                            <small id="anTrendSubtitle" style="color: var(--text-muted); font-size: 0.76rem;">Compare sua curva de gastos ao longo dos meses contra sua média.</small>
+                        </div>
+                        <span id="anTrendAvgBadge" class="tag-status" style="font-size: 0.75rem; background: var(--panel2); color: var(--text-muted);">Média 6M: R$ 0,00</span>
+                    </div>
+                    <div style="position: relative; width: 100%; height: 205px;">
+                        <canvas id="anTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 🧠 ASSISTENTE DE INSIGHTS AUTOMÁTICOS -->
+                <div id="smartInsightsSection" class="smart-insights-section" style="margin-bottom: 14px;">
                     <div class="smart-insights-header">
                         <div class="smart-insights-title">
                             <span class="smart-insights-header-icon">🧠</span>
@@ -446,47 +533,16 @@
                     <div id="smartInsightsContainer" class="smart-insights-grid"></div>
                 </div>
 
-                <!-- GRID 2 COLUNAS: GRÁFICO DE PIZZA/ROSCA + TOP 5 MAIORES DESPESAS -->
-                <div class="an-grid-2col">
-                    <!-- COLUNA 1: GRÁFICO DE ROSCA DAS CATEGORIAS -->
-                    <div class="chart-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
-                            <h3 class="chart-title" style="font-size: 1.05rem;">🥧 Distribuição por Categoria</h3>
-                            <span id="an-cat-count-badge" class="tag-status" style="font-size: 0.72rem; background: var(--panel2); color: var(--text-muted);">0 categorias</span>
-                        </div>
-
-                        <div style="position: relative; max-width: 220px; max-height: 220px; height: 220px; margin: 0 auto 1rem auto;">
-                            <canvas id="anDonutChart"></canvas>
-                        </div>
-
-                        <!-- LISTA DE CATEGORIAS COM BARRAS DE IMPACTO -->
-                        <div id="anCategoryBarsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
-                    </div>
-
-                    <!-- COLUNA 2: TOP 5 MAIORES DESPESAS DO MÊS -->
-                    <div class="chart-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-                            <h3 class="chart-title" style="font-size: 1.05rem;">🎯 Top 5 Maiores Despesas do Mês</h3>
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">Maiores saídas</span>
-                        </div>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
-                            Identifique de imediato onde saíram os maiores valores no período.
-                        </p>
-
-                        <div id="anTopExpensesList" class="top-expenses-list"></div>
-                    </div>
-                </div>
-
-                <!-- DETALHAMENTO EXPANSÍVEL (FILTROS DETALHADOS E HISTÓRICO TABULAR) -->
-                <details id="anFiltrosAvancadosSection" class="chart-card" open style="margin-bottom: 1.5rem; padding: 1rem 1.25rem;">
-                    <summary style="font-weight: 700; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between;">
-                        <span>🔍 Filtros Avançados & Histórico em Tabela (Opcional)</span>
-                        <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Clique para expandir ▾</span>
+                <!-- BLOCO 5: DETALHAMENTO SOB DEMANDA (RECOLHIDO POR PADRÃO) -->
+                <details id="anFiltrosAvancadosSection" class="chart-card" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem;">
+                    <summary style="font-weight: 700; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <span>🔍 Filtros Avançados, Médias e Extrato Detalhado</span>
+                        <span id="anAdvCountBadge" style="font-size: 0.8rem; font-weight: 600; color: var(--blue);">Abrir detalhes ▾</span>
                     </summary>
 
-                    <div style="margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1rem;">
+                    <div style="margin-top: 1.15rem; border-top: 1px solid var(--line); padding-top: 1rem;">
                         <div class="form-grid" style="margin-bottom: 1rem;">
-                            <div id="an_custom_date_container" style="display: none; grid-column: span 2; display: flex; gap: 0.75rem; align-items: center;">
+                            <div id="an_custom_date_container" style="display: none; grid-column: span 2; gap: 0.75rem; align-items: center;">
                                 <div class="input-group" style="flex:1;">
                                     <label>Data Inicial</label>
                                     <input type="date" id="an_data_inicio" class="input-field" onchange="runAnaliseGastos()">
@@ -525,13 +581,13 @@
                             </div>
                             <div class="input-group">
                                 <label>Forma de Pagamento</label>
-                                <select id="an_pagamento" class="input-field" onchange="runAnaliseGastos()">
+                                <select id="an_pagamento" class="input-field" onchange="onAnalisePaySelectChange()">
                                     <option value="all">Todos os Meios (PIX, Cartão...)</option>
                                 </select>
                             </div>
                             <div class="input-group">
                                 <label>Cartão de Crédito</label>
-                                <select id="an_cartao" class="input-field" onchange="runAnaliseGastos()">
+                                <select id="an_cartao" class="input-field" onchange="onAnaliseCardSelectChange()">
                                     <option value="all">Todos os Cartões</option>
                                 </select>
                             </div>
@@ -550,7 +606,7 @@
                         </div>
 
                         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-bottom:1rem;">
-                            <button type="button" class="reset-btn" onclick="resetAnaliseFilters()">Limpar Filtros</button>
+                            <button type="button" class="reset-btn" onclick="resetAnaliseAdvancedFilters()">Limpar Filtros</button>
                         </div>
 
                         <!-- CARDS DE TOTAL & MÉDIA DO FILTRO -->
@@ -614,7 +670,6 @@
                         </div>
                     </div>
                 </details>
-                
             </div>
 
             <!-- ABA 2: GESTÃO COMPLETA DE FATURAS & PARCELAS -->

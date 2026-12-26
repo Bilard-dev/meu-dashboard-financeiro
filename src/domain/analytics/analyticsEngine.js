@@ -239,3 +239,245 @@ export function filterCurrentMonthRealized(transactions = [], activeFilters = {}
     });
 }
 
+const SHORT_MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+function cleanExpenseKey(desc) {
+    if (!desc || typeof desc !== 'string') return '';
+    return desc
+        .replace(/^\s*\[.*?\]\s*/, '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\u00a0\s]+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+/**
+ * Separa despesas em gastos comprometidos (Fixo, Assinaturas ou Parcelamentos)
+ * e gastos cortáveis do dia a dia (Variáveis).
+ *
+ * @param {Array<object>} [expenses=[]]
+ * @returns {{ fixedTotal: number, fixedCount: number, variableTotal: number, variableCount: number, total: number, fixedPct: number, variablePct: number }}
+ */
+export function splitFixedVsVariableExpenses(expenses = []) {
+    if (!Array.isArray(expenses) || expenses.length === 0) {
+        return { fixedTotal: 0, fixedCount: 0, variableTotal: 0, variableCount: 0, total: 0, fixedPct: 0, variablePct: 0 };
+    }
+
+    let fixedTotal = 0;
+    let fixedCount = 0;
+    let variableTotal = 0;
+    let variableCount = 0;
+
+    expenses.forEach(d => {
+        if (!d) return;
+        const val = Number(d.value ?? d.valor) || 0;
+        const custoNorm = normalizeCatalogName(d.custo);
+        const catNorm = normalizeCatalogName(d.category ?? d.categoria);
+        const parcela = String(d.parcela || '').trim();
+        const isParcelado = /\d+\/\d+/.test(parcela) || parcela.toUpperCase() === 'RECORRENTE';
+        const isCommitted = custoNorm === 'fixo' || isParcelado || catNorm === 'assinaturas';
+
+        if (isCommitted) {
+            fixedTotal += val;
+            fixedCount += 1;
+        } else {
+            variableTotal += val;
+            variableCount += 1;
+        }
+    });
+
+    fixedTotal = Math.round(fixedTotal * 100) / 100;
+    variableTotal = Math.round(variableTotal * 100) / 100;
+    const total = Math.round((fixedTotal + variableTotal) * 100) / 100;
+    const fixedPct = total > 0 ? Math.round((fixedTotal / total) * 1000) / 10 : 0;
+    const variablePct = total > 0 ? Math.round((100 - fixedPct) * 10) / 10 : 0;
+
+    return { fixedTotal, fixedCount, variableTotal, variableCount, total, fixedPct, variablePct };
+}
+
+/**
+ * Agrupa despesas pela descrição normalizada (ignorando [Tags] e acentos) para revelar
+ * gastos recorrentes ou pulverizados no período ("onde o dinheiro escorre").
+ *
+ * @param {Array<object>} [expenses=[]]
+ * @param {number} [limit=6]
+ * @returns {{ items: Array<object>, recurringCount: number }}
+ */
+export function aggregateRecurringExpenses(expenses = [], limit = 6) {
+    if (!Array.isArray(expenses) || expenses.length === 0) {
+        return { items: [], recurringCount: 0 };
+    }
+
+    const groups = new Map();
+
+    expenses.forEach(d => {
+        if (!d) return;
+        const rawClean = String(d.desc ?? d.descricao ?? '').replace(/^\s*\[.*?\]\s*/, '').trim();
+        const key = cleanExpenseKey(rawClean);
+        if (!key) return;
+
+        const val = Number(d.value ?? d.valor) || 0;
+        const isCard = (d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao);
+        const payLabel = isCard ? (d.cartao || 'Cartão') : (d.pagamento || 'PIX');
+
+        if (!groups.has(key)) {
+            groups.set(key, {
+                key,
+                displayName: rawClean,
+                category: d.category || d.categoria || 'Outros',
+                subCat: d.subCat || d.subcategoria || '',
+                count: 0,
+                total: 0,
+                payments: new Map(),
+                lastDate: String(d.rawDate || d.data || '')
+            });
+        }
+
+        const g = groups.get(key);
+        g.count += 1;
+        g.total += val;
+        g.payments.set(payLabel, (g.payments.get(payLabel) || 0) + val);
+
+        const dDate = String(d.rawDate || d.data || '');
+        if (dDate > g.lastDate) {
+            g.lastDate = dDate;
+            g.displayName = rawClean;
+            g.category = d.category || d.categoria || g.category;
+            g.subCat = d.subCat || d.subcategoria || g.subCat;
+        }
+    });
+
+    const allGroups = Array.from(groups.values()).map(g => {
+        let mainPayment = 'PIX';
+        let maxPayVal = -1;
+        for (const [pLabel, pVal] of g.payments.entries()) {
+            if (pVal > maxPayVal) {
+                maxPayVal = pVal;
+                mainPayment = pLabel;
+            }
+        }
+        const total = Math.round(g.total * 100) / 100;
+        return {
+            key: g.key,
+            displayName: g.displayName,
+            category: g.category,
+            subCat: g.subCat,
+            count: g.count,
+            total,
+            avgValue: Math.round((total / g.count) * 100) / 100,
+            mainPayment,
+            lastDate: g.lastDate
+        };
+    });
+
+    const recurringOnly = allGroups.filter(g => g.count >= 2);
+    // Prioriza os itens repetidos ordenados por total acumulado; se houver poucos, completa pelos maiores
+    const sorted = allGroups.sort((a, b) => {
+        const aRep = a.count >= 2 ? 1 : 0;
+        const bRep = b.count >= 2 ? 1 : 0;
+        if (aRep !== bRep) return bRep - aRep;
+        if (b.total !== a.total) return b.total - a.total;
+        return b.count - a.count;
+    });
+
+    return {
+        items: sorted.slice(0, Math.max(1, limit)),
+        recurringCount: recurringOnly.length
+    };
+}
+
+/**
+ * Gera série mensal empilhada (PIX, Cartão, Outros) dos últimos N meses para evolução visual.
+ *
+ * @param {Array<object>} [transactions=[]]
+ * @param {number} [monthsCount=6]
+ * @param {Date} [now=new Date()]
+ * @param {object} [filters={}]
+ * @returns {{ months: Array<{ ym: string, label: string, pix: number, cartao: number, outros: number, total: number }>, avgTotal: number }}
+ */
+export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now = new Date(), filters = {}) {
+    const safeCount = Math.max(1, Math.min(24, Number(monthsCount) || 6));
+    const endYear = now.getFullYear();
+    const endMonth = now.getMonth();
+
+    const buckets = [];
+    const bucketMap = new Map();
+
+    for (let i = safeCount - 1; i >= 0; i--) {
+        const d = new Date(endYear, endMonth - i, 1);
+        const ym = `${d.getFullYear()}-${d.getMonth()}`;
+        const label = `${SHORT_MONTHS_PT[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
+        const entry = { ym, label, pix: 0, cartao: 0, outros: 0, total: 0 };
+        buckets.push(entry);
+        bucketMap.set(ym, entry);
+    }
+
+    const { catVal = 'all', subVal = 'all', tagVal = 'all', payVal = 'all', cardVal = 'all' } = filters;
+
+    if (Array.isArray(transactions)) {
+        transactions.forEach(d => {
+            if (!d || d.type !== 'DESPESA') return;
+            const ym = `${d.year}-${d.month}`;
+            const bucket = bucketMap.get(ym);
+            if (!bucket) return;
+
+            if (catVal !== 'all' && normalizeCatalogName(d.category) !== normalizeCatalogName(catVal)) return;
+            if (subVal !== 'all' && normalizeCatalogName(d.subCat) !== normalizeCatalogName(subVal)) return;
+            if (tagVal !== 'all' && !(d.tags || []).some(t => normalizeCatalogName(t) === normalizeCatalogName(tagVal))) return;
+            if (payVal !== 'all') {
+                if (payVal === '__OUTROS__') {
+                    const isPix = normalizeCatalogName(d.pagamento) === 'pix';
+                    const isCard = (d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao);
+                    if (isPix || isCard) return;
+                } else if (d.pagamento !== payVal) {
+                    return;
+                }
+            }
+            if (cardVal !== 'all' && d.cartao !== cardVal) return;
+
+            const val = Number(d.value) || 0;
+            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
+            const isCard = !isPix && ((d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao));
+
+            if (isPix) bucket.pix += val;
+            else if (isCard) bucket.cartao += val;
+            else bucket.outros += val;
+        });
+    }
+
+    let sumTotals = 0;
+    buckets.forEach(b => {
+        b.pix = Math.round(b.pix * 100) / 100;
+        b.cartao = Math.round(b.cartao * 100) / 100;
+        b.outros = Math.round(b.outros * 100) / 100;
+        b.total = Math.round((b.pix + b.cartao + b.outros) * 100) / 100;
+        sumTotals += b.total;
+    });
+
+    const activeMonthsWithSpend = buckets.filter(b => b.total > 0).length;
+    const avgDivisor = activeMonthsWithSpend > 0 ? activeMonthsWithSpend : safeCount;
+
+    return {
+        months: buckets,
+        avgTotal: Math.round((sumTotals / avgDivisor) * 100) / 100
+    };
+}
+
+/**
+ * Calcula ritmo diário e projeção de fechamento para o mês atual em andamento.
+ *
+ * @param {number} totalSoFar
+ * @param {Date} [now=new Date()]
+ * @returns {{ daysElapsed: number, daysInMonth: number, dailyRate: number, projectedTotal: number }}
+ */
+export function projectEndOfMonthSpending(totalSoFar, now = new Date()) {
+    const val = Number(totalSoFar) || 0;
+    const daysElapsed = Math.max(1, now.getDate());
+    const daysInMonth = Math.max(daysElapsed, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+    const dailyRate = Math.round((val / daysElapsed) * 100) / 100;
+    const projectedTotal = Math.round(((val / daysElapsed) * daysInMonth) * 100) / 100;
+
+    return { daysElapsed, daysInMonth, dailyRate, projectedTotal };
+}
+

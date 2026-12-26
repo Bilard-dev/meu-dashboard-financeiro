@@ -41,7 +41,11 @@ import {
     calculatePeriodDivisors,
     calculateAverageValue,
     compareWithCurrentMonth,
-    filterCurrentMonthRealized
+    filterCurrentMonthRealized,
+    splitFixedVsVariableExpenses,
+    aggregateRecurringExpenses,
+    buildMonthlyPaymentTrend,
+    projectEndOfMonthSpending
 } from '../domain/analytics/analyticsEngine.js';
 
 import {
@@ -230,3 +234,7 @@ window.calculatePeriodDivisors = calculatePeriodDivisors;
 window.calculateAverageValue = calculateAverageValue;
 window.compareWithCurrentMonth = compareWithCurrentMonth;
 window.filterCurrentMonthRealized = filterCurrentMonthRealized;
+window.splitFixedVsVariableExpenses = splitFixedVsVariableExpenses;
+window.aggregateRecurringExpenses = aggregateRecurringExpenses;
+window.buildMonthlyPaymentTrend = buildMonthlyPaymentTrend;
+window.projectEndOfMonthSpending = projectEndOfMonthSpending;

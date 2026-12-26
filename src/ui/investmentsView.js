@@ -153,7 +153,7 @@ function renderInvestmentsTab() {
         }
 
         if (sortedCategories.length > 0) {
-            const isDark = document.body.classList.contains('dark-theme');
+            const isDark = !document.body.classList.contains('light-theme');
             const textColor = isDark ? '#cbd5e1' : '#334155';
 
             charts.investCategory = new Chart(chartCanvas, {
@@ -219,7 +219,7 @@ function renderInvestmentsTab() {
         const displayMonths = sortedMonths.slice(-12);
 
         if (displayMonths.length > 0) {
-            const isDark = document.body.classList.contains('dark-theme');
+            const isDark = !document.body.classList.contains('light-theme');
             const textColor = isDark ? '#94a3b8' : '#64748b';
             const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
 

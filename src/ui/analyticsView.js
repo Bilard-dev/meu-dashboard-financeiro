@@ -1,28 +1,34 @@
-// Aba Análise Inteligente de Gastos, Comparativos e Tabela Filtrada
+// Aba Análise Objetiva de Gastos: PIX vs Cartão, Repetidos, Drill-down e Evolução 6M
+let analiseRightMode = 'recurring'; // 'recurring' | 'top'
+
 function initAnaliseTab() {
     const selMes = document.getElementById('an_mes');
     if (selMes) {
-        const currentMes = selMes.value || 'all';
+        const hadInitialized = selMes.dataset.initialized === '1';
+        const currentMes = hadInitialized ? (selMes.value || 'current_month') : 'current_month';
         selMes.innerHTML = `
-            <option value="all">Todo o Histórico (Todos os Meses)</option>
             <option value="current_month">Mês Atual</option>
             <option value="last_month">Mês Anterior</option>
             <option value="last_3_months">Últimos 3 Meses</option>
             <option value="last_6_months">Últimos 6 Meses</option>
             <option value="current_year">Ano Atual</option>
+            <option value="all">Todo o Histórico (Todos os Meses)</option>
             <option value="custom">📅 Intervalo Personalizado (De / Até)...</option>
         `;
-        const activeMonths = [...new Set(globalData.map(d => `${d.year}-${d.month}`))].sort().reverse();
+        const activeMonths = [...new Set(globalData.map(d => `${d.year}-${d.month}`))].sort((a, b) => {
+            const [y1, m1] = a.split('-').map(Number);
+            const [y2, m2] = b.split('-').map(Number);
+            return (y2 * 12 + m2) - (y1 * 12 + m1);
+        });
         activeMonths.forEach(ym => {
             const [y, m] = ym.split('-');
             const opt = document.createElement('option');
             opt.value = ym;
-            opt.textContent = `Mês: ${monthNamesBR[parseInt(m)]} ${y}`;
+            opt.textContent = `Mês: ${monthNamesBR[parseInt(m, 10)]} ${y}`;
             selMes.appendChild(opt);
         });
-        if (currentMes) {
-            selMes.value = currentMes;
-        }
+        selMes.value = currentMes;
+        selMes.dataset.initialized = '1';
     }
 
     const selCat = document.getElementById('an_categoria');
@@ -68,7 +74,10 @@ function initAnaliseTab() {
     const selPay = document.getElementById('an_pagamento');
     if (selPay) {
         const currentPay = selPay.value || 'all';
-        selPay.innerHTML = '<option value="all">Todos os Meios (PIX, Cartão, Dinheiro...)</option>';
+        selPay.innerHTML = `
+            <option value="all">Todos os Meios (PIX, Cartão, Dinheiro...)</option>
+            <option value="__OUTROS__">Dinheiro / Boleto / Outros</option>
+        `;
         const allPayNames = [...new Set(globalData.map(d => d.pagamento))].filter(Boolean).sort();
         allPayNames.forEach(p => {
             const opt = document.createElement('option');
@@ -76,19 +85,21 @@ function initAnaliseTab() {
             opt.textContent = p;
             selPay.appendChild(opt);
         });
-        if (currentPay && (currentPay === 'all' || allPayNames.includes(currentPay))) {
+        if (currentPay && (currentPay === 'all' || currentPay === '__OUTROS__' || allPayNames.includes(currentPay))) {
             selPay.value = currentPay;
         }
     }
 
-    const selCard = document.getElementById('an_cartao');
-    if (selCard) {
+    const allCardNames = [...new Set([
+        ...globalCartoes.map(c => c.nome),
+        ...globalData.map(d => d.cartao)
+    ])].filter(Boolean).sort();
+
+    ['an_cartao', 'an_top_cartao'].forEach(selId => {
+        const selCard = document.getElementById(selId);
+        if (!selCard) return;
         const currentCard = selCard.value || 'all';
         selCard.innerHTML = '<option value="all">Todos os Cartões</option>';
-        const allCardNames = [...new Set([
-            ...globalCartoes.map(c => c.nome),
-            ...globalData.map(d => d.cartao)
-        ])].filter(Boolean).sort();
         allCardNames.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c;
@@ -98,27 +109,86 @@ function initAnaliseTab() {
         if (currentCard && (currentCard === 'all' || allCardNames.includes(currentCard))) {
             selCard.value = currentCard;
         }
-    }
+    });
 
+    syncAnalisePayControls();
     runAnaliseGastos();
 }
 
+function syncAnalisePayControls() {
+    const payVal = document.getElementById('an_pagamento')?.value || 'all';
+    const cardVal = document.getElementById('an_cartao')?.value || 'all';
+
+    document.querySelectorAll('#anPaySeg button').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.pay === payVal);
+    });
+
+    const topCardWrap = document.getElementById('an_top_cartao_wrap');
+    const topCardSel = document.getElementById('an_top_cartao');
+    if (topCardWrap) {
+        topCardWrap.style.display = payVal === 'Cartão de Crédito' ? 'block' : 'none';
+    }
+    if (topCardSel) {
+        topCardSel.value = cardVal;
+    }
+}
+
+function setAnalisePayFilter(payVal) {
+    const selPay = document.getElementById('an_pagamento');
+    const selCard = document.getElementById('an_cartao');
+    if (selPay) selPay.value = payVal;
+    if (payVal !== 'Cartão de Crédito' && selCard) {
+        selCard.value = 'all';
+    }
+    syncAnalisePayControls();
+    runAnaliseGastos();
+}
+
+function setAnaliseTopCardFilter(cardVal) {
+    const selCard = document.getElementById('an_cartao');
+    if (selCard) selCard.value = cardVal;
+    runAnaliseGastos();
+}
+
+function onAnalisePaySelectChange() {
+    const payVal = document.getElementById('an_pagamento')?.value || 'all';
+    const selCard = document.getElementById('an_cartao');
+    if (payVal !== 'Cartão de Crédito' && payVal !== 'all' && selCard) {
+        selCard.value = 'all';
+    }
+    syncAnalisePayControls();
+    runAnaliseGastos();
+}
+
+function onAnaliseCardSelectChange() {
+    syncAnalisePayControls();
+    runAnaliseGastos();
+}
+
+function quickSwitchAnalisePeriod(periodVal) {
+    const selMes = document.getElementById('an_mes');
+    if (selMes) {
+        selMes.value = periodVal;
+        onAnalisePeriodChange();
+    }
+}
+
 function onAnalisePeriodChange() {
-    const periodVal = document.getElementById('an_mes')?.value || 'all';
+    const periodVal = document.getElementById('an_mes')?.value || 'current_month';
     const customContainer = document.getElementById('an_custom_date_container');
     if (customContainer) {
         if (periodVal === 'custom') {
             customContainer.style.display = 'flex';
+            const advDetails = document.getElementById('anFiltrosAvancadosSection');
+            if (advDetails) advDetails.open = true;
             const inicioEl = document.getElementById('an_data_inicio');
             const fimEl = document.getElementById('an_data_fim');
             if (inicioEl && !inicioEl.value) {
                 const now = new Date();
-                const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-                inicioEl.value = formatLocalDateInput(firstDay);
+                inicioEl.value = formatLocalDateInput(new Date(now.getFullYear(), now.getMonth(), 1));
             }
             if (fimEl && !fimEl.value) {
-                const now = new Date();
-                fimEl.value = formatLocalDateInput(now);
+                fimEl.value = formatLocalDateInput(new Date());
             }
         } else {
             customContainer.style.display = 'none';
@@ -134,14 +204,62 @@ function onAnaliseCategoryChange() {
 
 function filterAnaliseCategory(catName) {
     const catSelect = document.getElementById('an_categoria');
-    if (catSelect) {
-        if (catSelect.value === catName) {
-            catSelect.value = 'all';
-        } else {
-            catSelect.value = catName;
-        }
-        onAnaliseCategoryChange();
+    if (!catSelect) return;
+    catSelect.value = (catSelect.value === catName) ? 'all' : catName;
+    onAnaliseCategoryChange();
+}
+
+function filterAnaliseSubcategory(catName, subName) {
+    const catSelect = document.getElementById('an_categoria');
+    const subSelect = document.getElementById('an_subcategoria');
+    if (!catSelect || !subSelect) return;
+    if (catSelect.value !== catName) {
+        catSelect.value = catName;
+        updateAnaliseSubcategories();
     }
+    subSelect.value = (subSelect.value === subName) ? 'all' : subName;
+    runAnaliseGastos();
+}
+
+function clearAnaliseFocusFilters() {
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    setVal('an_categoria', 'all');
+    setVal('an_subcategoria', 'all');
+    setVal('an_search', '');
+    updateAnaliseSubcategories();
+    runAnaliseGastos();
+}
+
+function setAnaliseRightMode(mode) {
+    analiseRightMode = mode === 'top' ? 'top' : 'recurring';
+    document.querySelectorAll('#anRightModeSeg button').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.mode === analiseRightMode);
+    });
+    const titleEl = document.getElementById('anRightCardTitle');
+    const subEl = document.getElementById('anRightCardSub');
+    const recEl = document.getElementById('anRecurringList');
+    const topEl = document.getElementById('anTopExpensesList');
+
+    if (analiseRightMode === 'recurring') {
+        if (titleEl) titleEl.textContent = '🔄 Onde mais se repete';
+        if (subEl) subEl.textContent = 'Gastos frequentes no PIX/Cartão — clique para detalhar';
+        if (recEl) recEl.style.display = 'flex';
+        if (topEl) topEl.style.display = 'none';
+    } else {
+        if (titleEl) titleEl.textContent = '🎯 Top 5 Maiores Gastos';
+        if (subEl) subEl.textContent = 'Lançamentos individuais de maior valor no filtro';
+        if (recEl) recEl.style.display = 'none';
+        if (topEl) topEl.style.display = 'flex';
+    }
+}
+
+function inspectAnaliseExpenseText(descText) {
+    const searchEl = document.getElementById('an_search');
+    const advEl = document.getElementById('anFiltrosAvancadosSection');
+    if (searchEl) searchEl.value = descText || '';
+    if (advEl) advEl.open = true;
+    runAnaliseGastos();
+    if (advEl) advEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function updateAnaliseSubcategories() {
@@ -172,16 +290,11 @@ function updateAnaliseSubcategories() {
         selSub.appendChild(opt);
     });
 
-    if (currentSub && (currentSub === 'all' || subNames.includes(currentSub))) {
-        selSub.value = currentSub;
-    } else {
-        selSub.value = 'all';
-    }
+    selSub.value = (currentSub && (currentSub === 'all' || subNames.includes(currentSub))) ? currentSub : 'all';
 }
 
-function resetAnaliseFilters() {
+function resetAnaliseAdvancedFilters() {
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-    setVal('an_mes', 'all');
     setVal('an_tipo', 'DESPESA');
     setVal('an_categoria', 'all');
     setVal('an_tag', 'all');
@@ -190,19 +303,157 @@ function resetAnaliseFilters() {
     setVal('an_valor_min', '');
     setVal('an_valor_max', '');
     setVal('an_search', '');
+    setVal('an_modo_media', 'mes');
+
+    updateAnaliseSubcategories();
+    syncAnalisePayControls();
+    runAnaliseGastos();
+}
+
+function resetAnaliseFilters() {
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    setVal('an_mes', 'current_month');
     setVal('an_data_inicio', '');
     setVal('an_data_fim', '');
-    setVal('an_modo_media', 'mes');
 
     const customContainer = document.getElementById('an_custom_date_container');
     if (customContainer) customContainer.style.display = 'none';
 
-    updateAnaliseSubcategories();
-    runAnaliseGastos();
+    resetAnaliseAdvancedFilters();
+}
+
+function matchesAnalisePayFilter(d, payVal, cardVal) {
+    if (!d) return false;
+    if (payVal && payVal !== 'all') {
+        if (payVal === '__OUTROS__') {
+            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
+            const isCard = !isPix && (d.pagamento === 'Cartão de Crédito' || Boolean(d.cartao));
+            if (isPix || isCard) return false;
+        } else if (d.pagamento !== payVal) {
+            return false;
+        }
+    }
+    if (cardVal && cardVal !== 'all' && d.cartao !== cardVal) {
+        return false;
+    }
+    return true;
+}
+
+function matchesAnaliseDimensionFilters(d, { catVal = 'all', subVal = 'all', tagVal = 'all', payVal = 'all', cardVal = 'all' } = {}) {
+    if (!matchesAnalisePayFilter(d, payVal, cardVal)) return false;
+    if (catVal !== 'all' && normalizeCatalogName(d.category) !== normalizeCatalogName(catVal)) return false;
+    if (subVal !== 'all' && normalizeCatalogName(d.subCat) !== normalizeCatalogName(subVal)) return false;
+    if (tagVal !== 'all' && !(d.tags || []).some(t => normalizeCatalogName(t) === normalizeCatalogName(tagVal))) return false;
+    return true;
+}
+
+function renderAnaliseTrendChart(transactions, now, filters) {
+    const canvas = document.getElementById('anTrendChart');
+    if (!canvas || typeof Chart === 'undefined' || typeof window.buildMonthlyPaymentTrend !== 'function') return;
+
+    const trend = window.buildMonthlyPaymentTrend(transactions, 6, now, filters);
+    const avgBadge = document.getElementById('anTrendAvgBadge');
+    const subEl = document.getElementById('anTrendSubtitle');
+    if (avgBadge) avgBadge.textContent = `Média 6M: ${fmt(trend.avgTotal)}/mês`;
+
+    if (subEl) {
+        const activeParts = [];
+        if (filters.payVal === 'PIX') activeParts.push('somente PIX');
+        else if (filters.payVal === 'Cartão de Crédito') activeParts.push(filters.cardVal !== 'all' ? filters.cardVal : 'somente Cartão');
+        else if (filters.payVal === '__OUTROS__') activeParts.push('Outros meios');
+        if (filters.catVal !== 'all') activeParts.push(filters.catVal);
+        subEl.textContent = activeParts.length > 0
+            ? `Curva dos últimos 6 meses filtrada por ${activeParts.join(' • ')}.`
+            : 'Compare seus gastos mês a mês em PIX e Cartão contra a sua média.';
+    }
+
+    if (charts.analiseTrend) {
+        charts.analiseTrend.destroy();
+        charts.analiseTrend = null;
+    }
+
+    const isLight = document.body.classList.contains('light-theme');
+    const tickColor = isLight ? '#475569' : '#94a3b8';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.12)';
+    const avgLine = trend.months.map(() => trend.avgTotal);
+
+    const ctx = canvas.getContext('2d');
+    charts.analiseTrend = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: trend.months.map(m => m.label),
+            datasets: [
+                {
+                    label: 'PIX',
+                    data: trend.months.map(m => m.pix),
+                    backgroundColor: '#8b5cf6',
+                    borderRadius: 4,
+                    stack: 'gastos'
+                },
+                {
+                    label: 'Cartão',
+                    data: trend.months.map(m => m.cartao),
+                    backgroundColor: '#3b82f6',
+                    borderRadius: 4,
+                    stack: 'gastos'
+                },
+                {
+                    label: 'Outros',
+                    data: trend.months.map(m => m.outros),
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 4,
+                    stack: 'gastos'
+                },
+                {
+                    type: 'line',
+                    label: 'Média 6M',
+                    data: avgLine,
+                    borderColor: isLight ? '#64748b' : '#cbd5e1',
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: tickColor, boxWidth: 10, font: { size: 11 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (ctxItem) => ` ${ctxItem.dataset.label}: ${fmt(ctxItem.raw || 0)}`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                    ticks: { color: tickColor, font: { size: 11 } },
+                    grid: { display: false }
+                },
+                y: {
+                    stacked: true,
+                    beginAtZero: true,
+                    ticks: {
+                        color: tickColor,
+                        font: { size: 11 },
+                        callback: (v) => fmt(v).replace(',00', '')
+                    },
+                    grid: { color: gridColor }
+                }
+            }
+        }
+    });
 }
 
 function runAnaliseGastos() {
-    const periodVal = document.getElementById('an_mes')?.value || 'all';
+    const periodVal = document.getElementById('an_mes')?.value || 'current_month';
     const dataInicioVal = document.getElementById('an_data_inicio')?.value;
     const dataFimVal = document.getElementById('an_data_fim')?.value;
     const modoMedia = document.getElementById('an_modo_media')?.value || 'mes';
@@ -217,23 +468,30 @@ function runAnaliseGastos() {
     const maxVal = parseFloat(document.getElementById('an_valor_max')?.value);
     const searchTerm = (document.getElementById('an_search')?.value || '').trim().toLowerCase();
 
-    // 1. Filtra primeiro por PERÍODO (para alimentar o painel de médias e a tabela)
+    syncAnalisePayControls();
+
+    // 1. Filtra por PERÍODO
     let baseFiltered = globalData;
     const now = new Date();
     const currYear = now.getFullYear();
     const currMonth = now.getMonth();
 
     let periodoDescTexto = 'Todo o Histórico';
+    let targetY = currYear;
+    let targetM = currMonth;
+    let isSingleMonthPeriod = false;
 
     if (periodVal === 'current_month') {
         baseFiltered = baseFiltered.filter(d => d.year === currYear && d.month === currMonth);
         periodoDescTexto = `${monthNamesBR[currMonth]} ${currYear}`;
+        isSingleMonthPeriod = true;
     } else if (periodVal === 'last_month') {
         const lastMDate = new Date(currYear, currMonth - 1, 1);
-        const lmY = lastMDate.getFullYear();
-        const lmM = lastMDate.getMonth();
-        baseFiltered = baseFiltered.filter(d => d.year === lmY && d.month === lmM);
-        periodoDescTexto = `${monthNamesBR[lmM]} ${lmY}`;
+        targetY = lastMDate.getFullYear();
+        targetM = lastMDate.getMonth();
+        baseFiltered = baseFiltered.filter(d => d.year === targetY && d.month === targetM);
+        periodoDescTexto = `${monthNamesBR[targetM]} ${targetY}`;
+        isSingleMonthPeriod = true;
     } else if (periodVal === 'last_3_months') {
         const minDate = new Date(currYear, currMonth - 2, 1);
         baseFiltered = baseFiltered.filter(d => d.date >= minDate && d.date <= new Date(currYear, currMonth + 1, 0, 23, 59, 59));
@@ -246,12 +504,8 @@ function runAnaliseGastos() {
         baseFiltered = baseFiltered.filter(d => d.year === currYear);
         periodoDescTexto = `Ano de ${currYear}`;
     } else if (periodVal === 'custom') {
-        if (dataInicioVal) {
-            baseFiltered = baseFiltered.filter(d => d.rawDate >= dataInicioVal);
-        }
-        if (dataFimVal) {
-            baseFiltered = baseFiltered.filter(d => d.rawDate <= dataFimVal);
-        }
+        if (dataInicioVal) baseFiltered = baseFiltered.filter(d => d.rawDate >= dataInicioVal);
+        if (dataFimVal) baseFiltered = baseFiltered.filter(d => d.rawDate <= dataFimVal);
         if (dataInicioVal && dataFimVal) {
             const [y1, m1, d1] = dataInicioVal.split('-');
             const [y2, m2, d2] = dataFimVal.split('-');
@@ -267,14 +521,16 @@ function runAnaliseGastos() {
         }
     } else if (periodVal !== 'all' && periodVal.includes('-')) {
         const [pY, pM] = periodVal.split('-').map(Number);
+        targetY = pY;
+        targetM = pM;
         baseFiltered = baseFiltered.filter(d => d.year === pY && d.month === pM);
         periodoDescTexto = `${monthNamesBR[pM]} ${pY}`;
+        isSingleMonthPeriod = true;
     }
 
     const kpiPeriodoEl = document.getElementById('an-kpi-periodo');
     if (kpiPeriodoEl) kpiPeriodoEl.innerText = periodoDescTexto;
 
-    // Cálculo da quantidade de meses e dias no período para cálculo de médias
     const periodDivisors = calculatePeriodDivisors(periodVal, {
         dataInicioVal,
         dataFimVal,
@@ -284,120 +540,179 @@ function runAnaliseGastos() {
     const numMesesPeriodo = periodDivisors.numMeses;
     const numDiasPeriodo = periodDivisors.numDias;
 
-    // 2. CÁLCULO DAS MÉDIAS FINANCEIRAS NO PERÍODO
+    // Conjuntos base de análise
     const receitasPeriodo = baseFiltered.filter(d => d.type === 'RECEITA');
     const despesasPeriodo = baseFiltered.filter(d => d.type === 'DESPESA');
-    const totalReceitas = receitasPeriodo.reduce((a, b) => a + b.value, 0);
-    const totalDespesas = despesasPeriodo.reduce((a, b) => a + b.value, 0);
 
-    // Saídas financeiras efetivas calculadas centralizadamente pelo settlementEngine (suporta liquidação parcial e múltiplos períodos)
-    const outflows = calculateEffectivePaymentOutflows(despesasPeriodo, globalCreditSettlements);
-    const totalPix = outflows.byPaymentMethod['PIX'] || 0;
-    const totalCartao = outflows.obrigacaoCartaoTotal || 0;
-    const totalDinheiro = Object.entries(outflows.byPaymentMethod)
-        .filter(([k]) => k !== 'PIX' && k !== 'Cartão de Crédito')
-        .reduce((a, [_, v]) => a + v, 0);
+    // Despesas filtradas por PIX/Cartão + Tag (para Donut/Categorias continuarem clicáveis)
+    const despesasByPay = despesasPeriodo.filter(d =>
+        matchesAnaliseDimensionFilters(d, { catVal: 'all', subVal: 'all', tagVal, payVal, cardVal })
+    );
+    // Despesas filtradas pelo foco completo (Período + Meio + Cartão + Categoria + Subcategoria + Tag)
+    const despesasFocus = despesasPeriodo.filter(d =>
+        matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal })
+    );
+    // Despesas apenas filtradas por categoria/tag (para o card Comparativo PIX vs Cartão manter visibilidade dos dois lados)
+    const despesasForSplitCard = despesasPeriodo.filter(d =>
+        matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal: 'all', cardVal: 'all' })
+    );
 
-    const pixCount = outflows.paymentMethodCounts.pix;
-    const cartaoCount = outflows.paymentMethodCounts.cartao;
-    const dinheiroCount = outflows.paymentMethodCounts.dinheiro;
+    const totalDespesasFocus = despesasFocus.reduce((a, b) => a + b.value, 0);
+    const totalDespesasPay = despesasByPay.reduce((a, b) => a + b.value, 0);
 
-    // ==========================================================
-    // ETAPA 2: ATUALIZAÇÃO DO NOVO PAINEL INTELIGENTE & COMPARATIVO
-    // ==========================================================
-    let targetY = currYear;
-    let targetM = currMonth;
-    if (periodVal === 'last_month') {
-        const lDate = new Date(currYear, currMonth - 1, 1);
-        targetY = lDate.getFullYear();
-        targetM = lDate.getMonth();
-    } else if (periodVal && periodVal.includes('-')) {
-        const [pY, pM] = periodVal.split('-').map(Number);
-        if (!isNaN(pY) && !isNaN(pM)) {
-            targetY = pY;
-            targetM = pM;
+    // Chip de filtro ativo no topo (Categoria / Subcategoria / Busca)
+    const activeChipEl = document.getElementById('anActiveFilterBadge');
+    const activeChipText = document.getElementById('anActiveFilterText');
+    const focusParts = [];
+    if (catVal !== 'all') focusParts.push(subVal !== 'all' ? `${catVal} › ${subVal}` : catVal);
+    else if (subVal !== 'all') focusParts.push(subVal);
+    if (searchTerm) focusParts.push(`"${searchTerm}"`);
+    if (activeChipEl && activeChipText) {
+        if (focusParts.length > 0) {
+            activeChipText.textContent = focusParts.join(' • ');
+            activeChipEl.style.display = 'inline-flex';
+        } else {
+            activeChipEl.style.display = 'none';
         }
     }
 
-    const compPrevM = targetM === 0 ? 11 : targetM - 1;
-    const compPrevY = targetM === 0 ? targetY - 1 : targetY;
-    const prevExpenses = globalData.filter(d => d.type === 'DESPESA' && d.year === compPrevY && d.month === compPrevM);
-    const totalPrevExpenses = prevExpenses.reduce((a, b) => a + b.value, 0);
+    // Banner amigo se Mês Atual estiver vazio mas houver histórico em outros meses
+    const emptyBanner = document.getElementById('anEmptyMonthBanner');
+    if (emptyBanner) {
+        const hasAnyExpenses = globalData.some(d => d.type === 'DESPESA');
+        emptyBanner.style.display = (periodVal === 'current_month' && despesasPeriodo.length === 0 && hasAnyExpenses) ? 'flex' : 'none';
+    }
 
-    // 1. Card Total Gasto
+    // KPI 1: Gasto no Período + Comparativo justo (mês único vs mês anterior com mesmos filtros!)
+    const totalTitleEl = document.getElementById('an-total-gasto-title');
+    if (totalTitleEl) {
+        let paySuffix = '';
+        if (payVal === 'PIX') paySuffix = ' (PIX)';
+        else if (payVal === 'Cartão de Crédito') paySuffix = cardVal !== 'all' ? ` (${cardVal})` : ' (Cartão)';
+        else if (payVal === '__OUTROS__') paySuffix = ' (Outros)';
+        totalTitleEl.textContent = `Gasto em ${periodoDescTexto}${paySuffix}`;
+    }
+
     const totalGastoEl = document.getElementById('an-total-gasto');
-    if (totalGastoEl) totalGastoEl.innerText = fmt(totalDespesas);
+    if (totalGastoEl) totalGastoEl.innerText = fmt(totalDespesasFocus);
 
-    // 2. Comparativo direto com o mês anterior
     const compBadge = document.getElementById('an-comparativo-badge');
     if (compBadge) {
-        if (totalPrevExpenses > 0) {
-            const diffPct = ((totalDespesas - totalPrevExpenses) / totalPrevExpenses) * 100;
-            if (diffPct > 0) {
-                compBadge.className = 'tag-status tag-danger';
-                compBadge.innerHTML = '<span>↑</span> +' + diffPct.toFixed(1) + '% vs ' + monthNamesBR[compPrevM];
-            } else if (diffPct < 0) {
-                compBadge.className = 'tag-status tag-done';
-                compBadge.innerHTML = '<span>↓</span> ' + Math.abs(diffPct).toFixed(1) + '% vs ' + monthNamesBR[compPrevM] + ' (economia)';
+        if (isSingleMonthPeriod) {
+            const compPrevM = targetM === 0 ? 11 : targetM - 1;
+            const compPrevY = targetM === 0 ? targetY - 1 : targetY;
+            const prevExpenses = globalData.filter(d =>
+                d.type === 'DESPESA' &&
+                d.year === compPrevY &&
+                d.month === compPrevM &&
+                matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal })
+            );
+            const totalPrevExpenses = prevExpenses.reduce((a, b) => a + b.value, 0);
+
+            if (totalPrevExpenses > 0) {
+                const diffPct = ((totalDespesasFocus - totalPrevExpenses) / totalPrevExpenses) * 100;
+                if (diffPct > 1) {
+                    compBadge.className = 'tag-status tag-danger';
+                    compBadge.innerHTML = '<span>↑</span> +' + diffPct.toFixed(1) + '% vs ' + monthNamesBR[compPrevM];
+                } else if (diffPct < -1) {
+                    compBadge.className = 'tag-status tag-done';
+                    compBadge.innerHTML = '<span>↓</span> ' + Math.abs(diffPct).toFixed(1) + '% menor que ' + monthNamesBR[compPrevM];
+                } else {
+                    compBadge.className = 'tag-status';
+                    compBadge.innerHTML = '<span>≈</span> No mesmo nível de ' + monthNamesBR[compPrevM];
+                }
             } else {
                 compBadge.className = 'tag-status';
-                compBadge.innerHTML = '<span>≈</span> Gastos iguais a ' + monthNamesBR[compPrevM];
+                compBadge.innerHTML = '<span>ℹ️</span> Sem base em ' + monthNamesBR[compPrevM];
             }
         } else {
+            const avgMonthFocus = numMesesPeriodo > 0 ? totalDespesasFocus / numMesesPeriodo : totalDespesasFocus;
             compBadge.className = 'tag-status';
-            compBadge.innerHTML = '<span>ℹ️</span> Sem base anterior em ' + monthNamesBR[compPrevM];
+            compBadge.innerHTML = `<span>📊</span> ${numMesesPeriodo} meses • Média ${fmt(avgMonthFocus)}/mês`;
         }
     }
 
-    // 3. Média Diária
-    const isCurr = (now.getFullYear() === targetY && now.getMonth() === targetM);
-    const daysCount = isCurr ? Math.max(1, now.getDate()) : new Date(targetY, targetM + 1, 0).getDate();
-    const mediaDiariaCalc = daysCount > 0 ? totalDespesas / daysCount : 0;
+    // KPI 2: Ritmo Diário & Projeção
+    const isCurrMonthTarget = isSingleMonthPeriod && (now.getFullYear() === targetY && now.getMonth() === targetM);
+    const mediaDiariaTitle = document.getElementById('an-media-diaria-title');
     const mediaDiariaEl = document.getElementById('an-media-diaria');
-    if (mediaDiariaEl) mediaDiariaEl.innerText = fmt(mediaDiariaCalc);
     const mediaDiariaDet = document.getElementById('an-media-diaria-detalhe');
-    if (mediaDiariaDet) mediaDiariaDet.innerHTML = '<small style="color:var(--text-muted);">Sobre ' + daysCount + ' dias ' + (isCurr ? '(mês em andamento)' : '(mês fechado)') + '</small>';
 
-    // 4. Categoria Mais Pesada & Ordenação
+    if (isCurrMonthTarget && typeof window.projectEndOfMonthSpending === 'function') {
+        const proj = window.projectEndOfMonthSpending(totalDespesasFocus, now);
+        if (mediaDiariaTitle) mediaDiariaTitle.textContent = 'Ritmo Diário (Mês Atual)';
+        if (mediaDiariaEl) mediaDiariaEl.innerText = `${fmt(proj.dailyRate)}/dia`;
+        if (mediaDiariaDet) {
+            mediaDiariaDet.innerHTML = `<small style="color:var(--text-muted);">Dia ${proj.daysElapsed}/${proj.daysInMonth} • Ritmo fecha em <b>${fmt(proj.projectedTotal)}</b></small>`;
+        }
+    } else {
+        const avgPerDay = numDiasPeriodo > 0 ? totalDespesasFocus / numDiasPeriodo : 0;
+        const avgPerMonth = numMesesPeriodo > 0 ? totalDespesasFocus / numMesesPeriodo : 0;
+        if (mediaDiariaTitle) mediaDiariaTitle.textContent = 'Média Diária no Período';
+        if (mediaDiariaEl) mediaDiariaEl.innerText = `${fmt(avgPerDay)}/dia`;
+        if (mediaDiariaDet) {
+            mediaDiariaDet.innerHTML = isSingleMonthPeriod
+                ? `<small style="color:var(--text-muted);">Mês fechado (${numDiasPeriodo} dias • ${despesasFocus.length} compras)</small>`
+                : `<small style="color:var(--text-muted);">Média mensal de ${fmt(avgPerMonth)} em ${numMesesPeriodo} meses</small>`;
+        }
+    }
+
+    // KPI 3: Cortável (Variável) vs Comprometido (Fixo/Parcelado)
+    if (typeof window.splitFixedVsVariableExpenses === 'function') {
+        const split = window.splitFixedVsVariableExpenses(despesasFocus);
+        const elVar = document.getElementById('an-total-variavel');
+        const elFix = document.getElementById('an-total-fixo');
+        const elVarDet = document.getElementById('an-variavel-detalhe');
+        if (elVar) elVar.innerHTML = `${fmt(split.variableTotal)} <small style="font-weight:500; color:var(--text-muted);">(${split.variablePct}%)</small>`;
+        if (elFix) elFix.innerHTML = `${fmt(split.fixedTotal)} <small style="font-weight:500; color:var(--text-muted);">(${split.fixedPct}%)</small>`;
+        if (elVarDet) {
+            elVarDet.innerHTML = split.variableTotal > 0
+                ? `<small style="color:var(--text-muted);">${split.variableCount} compras livres vs ${split.fixedCount} fixas/parc.</small>`
+                : `<small style="color:var(--text-muted);">Sem gastos livres no filtro</small>`;
+        }
+    }
+
+    // KPI 4: Divisão PIX vs Cartão (sobre despesasForSplitCard)
+    const splitOutflows = calculateEffectivePaymentOutflows(despesasForSplitCard, globalCreditSettlements);
+    const splitTotalAll = despesasForSplitCard.reduce((a, b) => a + b.value, 0);
+    const splitPix = splitOutflows.byPaymentMethod['PIX'] || 0;
+    const splitCartao = splitOutflows.obrigacaoCartaoTotal || 0;
+    const splitPixPct = splitTotalAll > 0 ? Math.round((splitPix / splitTotalAll) * 100) : 0;
+    const splitCardPct = splitTotalAll > 0 ? Math.round((splitCartao / splitTotalAll) * 100) : 0;
+
+    const pixEl = document.getElementById('an-total-pix');
+    const cardEl = document.getElementById('an-total-cartao');
+    const pixBarEl = document.getElementById('an-split-pix-bar');
+    const cardBarEl = document.getElementById('an-split-card-bar');
+    if (pixEl) pixEl.innerHTML = `${fmt(splitPix)} <small style="font-weight:500; color:var(--text-muted);">(${splitPixPct}%)</small>`;
+    if (cardEl) cardEl.innerHTML = `${fmt(splitCartao)} <small style="font-weight:500; color:var(--text-muted);">(${splitCardPct}%)</small>`;
+    if (pixBarEl) pixBarEl.style.width = `${Math.min(100, splitPixPct)}%`;
+    if (cardBarEl) cardBarEl.style.width = `${Math.min(100, splitCardPct)}%`;
+
+    // BLOCO 3A: Donut + Lista de Categorias com Drill-down Inline de Subcategorias
     const catMapObj = {};
-    despesasPeriodo.forEach(d => {
+    const subMapByCat = {};
+    despesasByPay.forEach(d => {
         const c = d.category || 'Outros';
         catMapObj[c] = (catMapObj[c] || 0) + d.value;
+        if (!subMapByCat[c]) subMapByCat[c] = {};
+        const sc = (d.subCat && d.subCat.trim()) ? d.subCat.trim() : 'Sem subcategoria';
+        subMapByCat[c][sc] = (subMapByCat[c][sc] || 0) + d.value;
     });
     const sortedCategories = Object.entries(catMapObj).sort((a, b) => b[1] - a[1]);
-    const topCategory = sortedCategories[0] || ['Nenhuma', 0];
-    const topCategoryPct = totalDespesas > 0 ? ((topCategory[1] / totalDespesas) * 100).toFixed(1) : 0;
 
-    const topCatEl = document.getElementById('an-top-categoria');
-    if (topCatEl) topCatEl.innerText = topCategory[0];
-    const topCatDet = document.getElementById('an-top-categoria-detalhe');
-    if (topCatDet) topCatDet.innerHTML = '<small style="color:var(--text-muted);">' + fmt(topCategory[1]) + ' (' + topCategoryPct + '% do período)</small>';
-
-    // 5. Divisão PIX vs Cartão
-    const pixEl = document.getElementById('an-total-pix');
-    if (pixEl) {
-        const pixPct = totalDespesas > 0 ? Math.round((totalPix / totalDespesas) * 100) : 0;
-        pixEl.innerHTML = fmt(totalPix) + ' <small style="font-weight:500; color:var(--text-muted);">(' + pixPct + '%)</small>';
-    }
-    const cardEl = document.getElementById('an-total-cartao');
-    if (cardEl) {
-        const cardPct = totalDespesas > 0 ? Math.round((totalCartao / totalDespesas) * 100) : 0;
-        cardEl.innerHTML = fmt(totalCartao) + ' <small style="font-weight:500; color:var(--text-muted);">(' + cardPct + '%)</small>';
-    }
-
-    // 6. Gráfico Donut de Categorias (Chart.js)
     const catCountBadge = document.getElementById('an-cat-count-badge');
-    if (catCountBadge) catCountBadge.innerText = sortedCategories.length + ' categorias';
+    if (catCountBadge) catCountBadge.innerText = `${sortedCategories.length} ${sortedCategories.length === 1 ? 'categoria' : 'categorias'}`;
 
     const donutCanvas = document.getElementById('anDonutChart');
     const paletteColors = ['#4f8cff', '#3eb37c', '#f0b84a', '#ef6f6c', '#9d8cff', '#06b6d4', '#ec4899', '#7e8ba7', '#ff9800', '#10b981'];
+    const isLight = document.body.classList.contains('light-theme');
 
     if (donutCanvas && typeof Chart !== 'undefined') {
         if (charts.analiseDonut) {
             charts.analiseDonut.destroy();
             charts.analiseDonut = null;
         }
-
         if (sortedCategories.length > 0) {
             const ctx = donutCanvas.getContext('2d');
             charts.analiseDonut = new Chart(ctx, {
@@ -408,7 +723,7 @@ function runAnaliseGastos() {
                         data: sortedCategories.map(c => c[1]),
                         backgroundColor: sortedCategories.map((_, i) => paletteColors[i % paletteColors.length]),
                         borderWidth: 2,
-                        borderColor: '#141b2e'
+                        borderColor: isLight ? '#ffffff' : '#141b2e'
                     }]
                 },
                 options: {
@@ -418,10 +733,10 @@ function runAnaliseGastos() {
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                label: function(ctx) {
-                                    const val = ctx.raw || 0;
-                                    const pct = totalDespesas > 0 ? ((val / totalDespesas) * 100).toFixed(1) : 0;
-                                    return ' ' + ctx.label + ': ' + fmt(val) + ' (' + pct + '%)';
+                                label: (ctxItem) => {
+                                    const val = ctxItem.raw || 0;
+                                    const pct = totalDespesasPay > 0 ? ((val / totalDespesasPay) * 100).toFixed(1) : 0;
+                                    return ` ${ctxItem.label}: ${fmt(val)} (${pct}%)`;
                                 }
                             }
                         }
@@ -432,139 +747,200 @@ function runAnaliseGastos() {
         }
     }
 
-    // 7. Barras de progresso das categorias
     const barsContainer = document.getElementById('anCategoryBarsList');
     if (barsContainer) {
         barsContainer.innerHTML = '';
         if (sortedCategories.length === 0) {
-            barsContainer.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">Nenhum gasto registrado neste período.</div>';
+            barsContainer.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">Nenhum gasto registrado para este filtro.</div>';
         } else {
-            sortedCategories.forEach(([catName, catVal], idx) => {
+            sortedCategories.forEach(([catName, catTotal], idx) => {
                 const color = paletteColors[idx % paletteColors.length];
-                const pct = totalDespesas > 0 ? ((catVal / totalDespesas) * 100).toFixed(1) : 0;
+                const pct = totalDespesasPay > 0 ? ((catTotal / totalDespesasPay) * 100).toFixed(1) : 0;
+                const isSelected = catVal !== 'all' && normalizeCatalogName(catName) === normalizeCatalogName(catVal);
+
                 const row = document.createElement('div');
-                row.style.display = 'flex';
-                row.style.flexDirection = 'column';
-                row.style.gap = '4px';
-                row.innerHTML = 
-                    '<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">' +
-                        '<div style="display:flex; align-items:center; gap:6px;">' +
-                            '<span style="width:10px; height:10px; border-radius:50%; background:' + color + '; flex-shrink:0;"></span>' +
-                            '<span style="font-weight:600; color:var(--text-main);">' + escapeHtml(catName) + '</span>' +
-                        '</div>' +
-                        '<div style="font-weight:700; color:var(--text-main);">' + fmt(catVal) + ' <small style="color:var(--text-muted); font-weight:500;">(' + pct + '%)</small></div>' +
-                    '</div>' +
-                    '<div style="width:100%; height:6px; background:var(--panel2); border-radius:99px; overflow:hidden;">' +
-                        '<div style="width:' + Math.min(100, pct) + '%; height:100%; background:' + color + '; border-radius:99px;"></div>' +
-                    '</div>';
+                row.className = `an-cat-row${isSelected ? ' is-selected' : ''}`;
+                row.onclick = () => filterAnaliseCategory(catName);
+
+                let subDrawerHtml = '';
+                if (isSelected && subMapByCat[catName]) {
+                    const subsSorted = Object.entries(subMapByCat[catName]).sort((a, b) => b[1] - a[1]);
+                    if (subsSorted.length > 0) {
+                        subDrawerHtml = `<div class="an-subcats-drawer">` +
+                            subsSorted.map(([subName, subTotal]) => {
+                                const subPct = catTotal > 0 ? Math.round((subTotal / catTotal) * 100) : 0;
+                                const isSubSelected = subVal !== 'all' && normalizeCatalogName(subName) === normalizeCatalogName(subVal);
+                                const safeSub = escapeHtml(subName);
+                                const clickable = subName !== 'Sem subcategoria';
+                                return `
+                                    <div class="an-subcat-item" ${clickable ? `data-cat="${escapeHtml(catName)}" data-sub="${safeSub}" style="cursor:pointer;${isSubSelected ? 'font-weight:800; color:var(--blue);' : ''}"` : ''}>
+                                        <span>↳ ${safeSub} <small style="color:var(--text-muted);">(${subPct}%)</small></span>
+                                        <b>${fmt(subTotal)}</b>
+                                    </div>
+                                `;
+                            }).join('') +
+                            `</div>`;
+                    }
+                }
+
+                row.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="width:10px; height:10px; border-radius:50%; background:${color}; flex-shrink:0;"></span>
+                            <span style="font-weight:600; color:var(--text-main);">${escapeHtml(catName)}</span>
+                        </div>
+                        <div style="font-weight:700; color:var(--text-main);">${fmt(catTotal)} <small style="color:var(--text-muted); font-weight:500;">(${pct}%)</small></div>
+                    </div>
+                    <div style="width:100%; height:6px; background:var(--panel2); border-radius:99px; overflow:hidden;">
+                        <div style="width:${Math.min(100, pct)}%; height:100%; background:${color}; border-radius:99px;"></div>
+                    </div>
+                    ${subDrawerHtml}
+                `;
+
+                row.querySelectorAll('.an-subcat-item[data-sub]').forEach(subEl => {
+                    subEl.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        filterAnaliseSubcategory(subEl.dataset.cat, subEl.dataset.sub);
+                    });
+                });
+
                 barsContainer.appendChild(row);
             });
         }
     }
 
-    // 8. Top 5 Maiores Despesas do Mês
+    // BLOCO 3B: Onde Cortar — Mais Repetidos + Maiores Gastos (filtrados pelo foco atual!)
+    const recurringContainer = document.getElementById('anRecurringList');
+    if (recurringContainer && typeof window.aggregateRecurringExpenses === 'function') {
+        const recResult = window.aggregateRecurringExpenses(despesasFocus, 6);
+        recurringContainer.innerHTML = '';
+        if (recResult.items.length === 0) {
+            recurringContainer.innerHTML = '<div style="text-align:center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">Nenhum gasto encontrado para o filtro atual.</div>';
+        } else {
+            recResult.items.forEach((g, idx) => {
+                const el = document.createElement('div');
+                el.className = 'top-expense-item';
+                el.style.cursor = 'pointer';
+                el.onclick = () => inspectAnaliseExpenseText(g.displayName);
+                el.innerHTML = `
+                    <div class="top-expense-rank">#${idx + 1}</div>
+                    <div class="top-expense-info">
+                        <div class="top-expense-desc" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <span>${escapeHtml(g.displayName)}</span>
+                            <span class="an-repeat-badge">${g.count}x</span>
+                        </div>
+                        <div class="top-expense-sub">
+                            <span style="color:var(--text); font-weight:600;">${escapeHtml(g.category)}${g.subCat ? ` (${escapeHtml(g.subCat)})` : ''}</span>
+                            <span>•</span>
+                            <span>Média ${fmt(g.avgValue)}</span>
+                            <span>•</span>
+                            <span>${escapeHtml(g.mainPayment)}</span>
+                        </div>
+                    </div>
+                    <div class="top-expense-val">${fmt(g.total)}</div>
+                `;
+                recurringContainer.appendChild(el);
+            });
+        }
+    }
+
     const topExpensesContainer = document.getElementById('anTopExpensesList');
     if (topExpensesContainer) {
         topExpensesContainer.innerHTML = '';
-        const top5 = [...despesasPeriodo].sort((a, b) => b.value - a.value).slice(0, 5);
+        const top5 = [...despesasFocus].sort((a, b) => b.value - a.value).slice(0, 5);
 
         if (top5.length === 0) {
-            topExpensesContainer.innerHTML = 
-                '<div style="text-align:center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">' +
-                    'Nenhuma despesa encontrada para o período.' +
-                '</div>';
+            topExpensesContainer.innerHTML = '<div style="text-align:center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">Nenhuma despesa encontrada para o filtro.</div>';
         } else {
             top5.forEach((item, index) => {
                 const el = document.createElement('div');
                 el.className = 'top-expense-item';
+                el.style.cursor = 'pointer';
+                const cleanTitle = String(item.desc || '').replace(/^\s*\[.*?\]\s*/, '').trim();
+                el.onclick = () => inspectAnaliseExpenseText(cleanTitle);
                 const itemDate = item.date instanceof Date && !isNaN(item.date) ? item.date.toLocaleDateString('pt-BR') : (item.rawDate || '');
-                const payBadge = item.pagamento === 'Cartão de Crédito' 
-                    ? (item.cartao ? '💳 ' + item.cartao : '💳 Cartão') 
+                const payBadge = item.pagamento === 'Cartão de Crédito'
+                    ? (item.cartao ? '💳 ' + item.cartao : '💳 Cartão')
                     : (item.pagamento ? '⚡ ' + item.pagamento : '⚡ PIX');
 
-                el.innerHTML = 
-                    '<div class="top-expense-rank">#' + (index + 1) + '</div>' +
-                    '<div class="top-expense-info">' +
-                        '<div class="top-expense-desc">' + escapeHtml(item.desc || 'Sem descrição') + '</div>' +
-                        '<div class="top-expense-sub">' +
-                            '<span>📅 ' + itemDate + '</span>' +
-                            '<span>•</span>' +
-                            '<span style="color:var(--text); font-weight:600;">' + escapeHtml(item.category || 'Outros') + '</span>' +
-                            '<span>•</span>' +
-                            '<span style="font-size:0.75rem; background:var(--panel); border:1px solid var(--line); padding:1px 6px; border-radius:4px;">' + escapeHtml(payBadge) + '</span>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="top-expense-val">' + fmt(item.value) + '</div>';
+                el.innerHTML = `
+                    <div class="top-expense-rank">#${index + 1}</div>
+                    <div class="top-expense-info">
+                        <div class="top-expense-desc">${escapeHtml(item.desc || 'Sem descrição')}</div>
+                        <div class="top-expense-sub">
+                            <span>📅 ${itemDate}</span>
+                            <span>•</span>
+                            <span style="color:var(--text); font-weight:600;">${escapeHtml(item.category || 'Outros')}</span>
+                            <span>•</span>
+                            <span style="font-size:0.75rem; background:var(--panel); border:1px solid var(--line); padding:1px 6px; border-radius:4px;">${escapeHtml(payBadge)}</span>
+                        </div>
+                    </div>
+                    <div class="top-expense-val">${fmt(item.value)}</div>
+                `;
                 topExpensesContainer.appendChild(el);
             });
         }
     }
+
+    // BLOCO 4: Evolução dos Últimos 6 Meses
+    renderAnaliseTrendChart(globalData, now, { catVal, subVal, tagVal, payVal, cardVal });
+
+    // BLOCO 5 (Sob demanda): Médias por meio + Médias por categoria + Tabela detalhada
+    const outflowsPeriod = calculateEffectivePaymentOutflows(despesasPeriodo, globalCreditSettlements);
+    const totalReceitas = receitasPeriodo.reduce((a, b) => a + b.value, 0);
+    const totalDespesasRaw = despesasPeriodo.reduce((a, b) => a + b.value, 0);
+    const totalPixPeriod = outflowsPeriod.byPaymentMethod['PIX'] || 0;
+    const totalCartaoPeriod = outflowsPeriod.obrigacaoCartaoTotal || 0;
+    const totalDinheiroPeriod = Object.entries(outflowsPeriod.byPaymentMethod)
+        .filter(([k]) => k !== 'PIX' && k !== 'Cartão de Crédito')
+        .reduce((a, [_, v]) => a + v, 0);
 
     function calcMedia(totalVal, count) {
         return calculateAverageValue(totalVal, count, modoMedia, numMesesPeriodo, numDiasPeriodo);
     }
 
     const mediaReceitas = calcMedia(totalReceitas, receitasPeriodo.length);
-    const mediaPix = calcMedia(totalPix, pixCount);
-    const mediaCartao = calcMedia(totalCartao, cartaoCount);
-    const mediaDinheiro = calcMedia(totalDinheiro, dinheiroCount);
+    const mediaPix = calcMedia(totalPixPeriod, outflowsPeriod.paymentMethodCounts.pix);
+    const mediaCartao = calcMedia(totalCartaoPeriod, outflowsPeriod.paymentMethodCounts.cartao);
+    const mediaDinheiro = calcMedia(totalDinheiroPeriod, outflowsPeriod.paymentMethodCounts.dinheiro);
 
-    const modoLabels = {
-        mes: 'Média Mensal',
-        operacao: 'Média por Lançamento',
-        dia: 'Média Diária'
-    };
-    const modoSuffix = {
-        mes: '/mês',
-        operacao: '/op',
-        dia: '/dia'
-    };
+    const modoLabels = { mes: 'Média Mensal', operacao: 'Média por Lançamento', dia: 'Média Diária' };
+    const modoSuffix = { mes: '/mês', operacao: '/op', dia: '/dia' };
     const currentModoLabel = modoLabels[modoMedia] || 'Média';
     const currentModoSuffix = modoSuffix[modoMedia] || '';
 
-    const elTitleRec = document.getElementById('an-title-media-receita');
-    if (elTitleRec) elTitleRec.innerText = `Receita Média (${currentModoLabel})`;
-    const elValRec = document.getElementById('an-kpi-media-receita');
-    if (elValRec) elValRec.innerText = `${fmt(mediaReceitas)} ${currentModoSuffix}`;
-    const elDetRec = document.getElementById('an-detail-media-receita');
-    if (elDetRec) elDetRec.innerHTML = `<small style="color:var(--text-muted);">Total: ${fmt(totalReceitas)} (${receitasPeriodo.length} ${receitasPeriodo.length === 1 ? 'receita' : 'receitas'})</small>`;
+    const setElText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+    const setElHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
 
-    const pctPix = totalDespesas > 0 ? ((totalPix / totalDespesas) * 100).toFixed(1) : 0;
-    const elTitlePix = document.getElementById('an-title-media-pix');
-    if (elTitlePix) elTitlePix.innerText = `Gasto PIX Médio (${currentModoLabel})`;
-    const elValPix = document.getElementById('an-kpi-media-pix');
-    if (elValPix) elValPix.innerText = `${fmt(mediaPix)} ${currentModoSuffix}`;
-    const elDetPix = document.getElementById('an-detail-media-pix');
-    if (elDetPix) elDetPix.innerHTML = `<small style="color:var(--text-muted);">Total: ${fmt(totalPix)} (${pctPix}% dos gastos)</small>`;
+    setElText('an-title-media-receita', `Receita Média (${currentModoLabel})`);
+    setElText('an-kpi-media-receita', `${fmt(mediaReceitas)} ${currentModoSuffix}`);
+    setElHtml('an-detail-media-receita', `<small style="color:var(--text-muted);">Total: ${fmt(totalReceitas)} (${receitasPeriodo.length} ${receitasPeriodo.length === 1 ? 'receita' : 'receitas'})</small>`);
 
-    const pctCartao = totalDespesas > 0 ? ((totalCartao / totalDespesas) * 100).toFixed(1) : 0;
-    const elTitleCard = document.getElementById('an-title-media-cartao');
-    if (elTitleCard) elTitleCard.innerText = `Gasto Cartão Médio (${currentModoLabel})`;
-    const elValCard = document.getElementById('an-kpi-media-cartao');
-    if (elValCard) elValCard.innerText = `${fmt(mediaCartao)} ${currentModoSuffix}`;
-    const elDetCard = document.getElementById('an-detail-media-cartao');
-    if (elDetCard) elDetCard.innerHTML = `<small style="color:var(--text-muted);">Total: ${fmt(totalCartao)} (${pctCartao}% dos gastos)</small>`;
+    const pctPix = totalDespesasRaw > 0 ? ((totalPixPeriod / totalDespesasRaw) * 100).toFixed(1) : 0;
+    setElText('an-title-media-pix', `Gasto PIX Médio (${currentModoLabel})`);
+    setElText('an-kpi-media-pix', `${fmt(mediaPix)} ${currentModoSuffix}`);
+    setElHtml('an-detail-media-pix', `<small style="color:var(--text-muted);">Total: ${fmt(totalPixPeriod)} (${pctPix}% dos gastos)</small>`);
 
-    const pctDinheiro = totalDespesas > 0 ? ((totalDinheiro / totalDespesas) * 100).toFixed(1) : 0;
-    const elTitleDin = document.getElementById('an-title-media-dinheiro');
-    if (elTitleDin) elTitleDin.innerText = `Gasto Dinheiro/Outros Médio (${currentModoLabel})`;
-    const elValDin = document.getElementById('an-kpi-media-dinheiro');
-    if (elValDin) elValDin.innerText = `${fmt(mediaDinheiro)} ${currentModoSuffix}`;
-    const elDetDin = document.getElementById('an-detail-media-dinheiro');
-    if (elDetDin) elDetDin.innerHTML = `<small style="color:var(--text-muted);">Total: ${fmt(totalDinheiro)} (${pctDinheiro}% dos gastos)</small>`;
+    const pctCartao = totalDespesasRaw > 0 ? ((totalCartaoPeriod / totalDespesasRaw) * 100).toFixed(1) : 0;
+    setElText('an-title-media-cartao', `Gasto Cartão Médio (${currentModoLabel})`);
+    setElText('an-kpi-media-cartao', `${fmt(mediaCartao)} ${currentModoSuffix}`);
+    setElHtml('an-detail-media-cartao', `<small style="color:var(--text-muted);">Total: ${fmt(totalCartaoPeriod)} (${pctCartao}% dos gastos)</small>`);
 
-    // 3. MÉDIAS DE GASTOS POR CATEGORIA E COMPARATIVO COM O MÊS ATUAL
+    const pctDinheiro = totalDespesasRaw > 0 ? ((totalDinheiroPeriod / totalDespesasRaw) * 100).toFixed(1) : 0;
+    setElText('an-title-media-dinheiro', `Gasto Dinheiro/Outros Médio (${currentModoLabel})`);
+    setElText('an-kpi-media-dinheiro', `${fmt(mediaDinheiro)} ${currentModoSuffix}`);
+    setElHtml('an-detail-media-dinheiro', `<small style="color:var(--text-muted);">Total: ${fmt(totalDinheiroPeriod)} (${pctDinheiro}% dos gastos)</small>`);
+
     const catAveragesContainer = document.getElementById('an-category-averages-cards');
     if (catAveragesContainer) {
         catAveragesContainer.innerHTML = '';
 
-        // Gasto realizado no mês atual (até hoje) para comparativo
         const mesAtualDespesas = filterCurrentMonthRealized(globalData, {
             tipoVal: 'DESPESA',
             catVal: 'all',
             subVal,
             tagVal,
-            payVal,
+            payVal: payVal === '__OUTROS__' ? 'all' : payVal,
             cardVal,
             minVal,
             maxVal,
@@ -578,25 +954,19 @@ function runAnaliseGastos() {
         });
 
         const catMap = {};
-        despesasPeriodo.forEach(d => {
+        despesasByPay.forEach(d => {
             const cat = d.category || 'Outros';
-            if (!catMap[cat]) catMap[cat] = { total: 0, count: 0, items: [] };
+            if (!catMap[cat]) catMap[cat] = { total: 0, count: 0 };
             catMap[cat].total += d.value;
             catMap[cat].count += 1;
-            catMap[cat].items.push(d);
         });
 
-        // Adiciona também categorias com gastos no mês atual que não tiveram no período histórico
         Object.keys(mesAtualCatMap).forEach(cat => {
-            if (!catMap[cat]) {
-                catMap[cat] = { total: 0, count: 0, items: [] };
-            }
+            if (!catMap[cat]) catMap[cat] = { total: 0, count: 0 };
         });
 
         const sortedCatKeys = Object.keys(catMap).sort((a, b) => {
-            if (catMap[b].total !== catMap[a].total) {
-                return catMap[b].total - catMap[a].total;
-            }
+            if (catMap[b].total !== catMap[a].total) return catMap[b].total - catMap[a].total;
             return (mesAtualCatMap[b] || 0) - (mesAtualCatMap[a] || 0);
         });
 
@@ -607,12 +977,9 @@ function runAnaliseGastos() {
                 const info = catMap[catName];
                 const catMedia = calcMedia(info.total, info.count);
                 const catMediaMensal = calculateAverageValue(info.total, info.count, 'mes', numMesesPeriodo, numDiasPeriodo);
-                const catPct = totalDespesas > 0 ? ((info.total / totalDespesas) * 100).toFixed(1) : 0;
+                const catPct = totalDespesasPay > 0 ? ((info.total / totalDespesasPay) * 100).toFixed(1) : 0;
                 const gastoMesAtual = mesAtualCatMap[catName] || 0;
-
-                // Comparação entre a média mensal do período e o gasto realizado no mês atual até hoje
                 const comp = compareWithCurrentMonth(catMediaMensal, gastoMesAtual);
-
                 const isSelectedCat = catVal !== 'all' && normalizeCatalogName(catName) === normalizeCatalogName(catVal);
 
                 const card = document.createElement('div');
@@ -675,33 +1042,11 @@ function runAnaliseGastos() {
         }
     }
 
-    // 4. FILTRA PARA A TABELA DE DETALHES
-    let filtered = baseFiltered;
-
-    if (tipoVal !== 'all') {
-        filtered = filtered.filter(d => d.type === tipoVal);
-    }
-    if (catVal !== 'all') {
-        filtered = filtered.filter(d => normalizeCatalogName(d.category) === normalizeCatalogName(catVal));
-    }
-    if (subVal !== 'all') {
-        filtered = filtered.filter(d => normalizeCatalogName(d.subCat) === normalizeCatalogName(subVal));
-    }
-    if (tagVal !== 'all') {
-        filtered = filtered.filter(d => (d.tags || []).some(t => normalizeCatalogName(t) === normalizeCatalogName(tagVal)));
-    }
-    if (payVal !== 'all') {
-        filtered = filtered.filter(d => d.pagamento === payVal);
-    }
-    if (cardVal !== 'all') {
-        filtered = filtered.filter(d => d.cartao === cardVal);
-    }
-    if (!isNaN(minVal)) {
-        filtered = filtered.filter(d => d.value >= minVal);
-    }
-    if (!isNaN(maxVal)) {
-        filtered = filtered.filter(d => d.value <= maxVal);
-    }
+    // Tabela Detalhada
+    let filtered = baseFiltered.filter(d => matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal }));
+    if (tipoVal !== 'all') filtered = filtered.filter(d => d.type === tipoVal);
+    if (!isNaN(minVal)) filtered = filtered.filter(d => d.value >= minVal);
+    if (!isNaN(maxVal)) filtered = filtered.filter(d => d.value <= maxVal);
     if (searchTerm) {
         filtered = filtered.filter(d => {
             const matchDesc = (d.desc || '').toLowerCase().includes(searchTerm);
@@ -726,46 +1071,46 @@ function runAnaliseGastos() {
         else kpiTotalEl.style.color = 'var(--danger)';
     }
 
-    const kpiMediaEl = document.getElementById('an-kpi-media');
-    if (kpiMediaEl) kpiMediaEl.innerText = fmt(media);
+    setElText('an-kpi-media', fmt(media));
+    setElText('an-kpi-qtd', qtd);
 
-    const kpiQtdEl = document.getElementById('an-kpi-qtd');
-    if (kpiQtdEl) kpiQtdEl.innerText = qtd;
-
-    const tbody = document.getElementById('analiseTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">Nenhum lançamento encontrado para a combinação de filtros.</td></tr>`;
-        return;
+    const advBadge = document.getElementById('anAdvCountBadge');
+    if (advBadge) {
+        advBadge.textContent = `${qtd} ${qtd === 1 ? 'lançamento' : 'lançamentos'} • Ver detalhes ▾`;
     }
 
-    filtered.sort((a,b) => b.date - a.date).forEach(item => {
-        const tr = document.createElement('tr');
-        let meioInfo = item.pagamento === 'Cartão de Crédito' ? (escapeHtml(item.cartao) || 'Cartão') : escapeHtml(item.pagamento);
+    const tbody = document.getElementById('analiseTableBody');
+    if (tbody) {
+        tbody.innerHTML = '';
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">Nenhum lançamento encontrado para a combinação de filtros.</td></tr>`;
+        } else {
+            [...filtered].sort((a, b) => b.date - a.date).forEach(item => {
+                const tr = document.createElement('tr');
+                const meioInfo = item.pagamento === 'Cartão de Crédito' ? (escapeHtml(item.cartao) || 'Cartão') : escapeHtml(item.pagamento);
+                const typeBadgeColors = {
+                    DESPESA: { bg: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', label: 'Despesa' },
+                    RECEITA: { bg: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', label: 'Receita' },
+                    INVESTIMENTO: { bg: 'rgba(59, 130, 246, 0.1)', color: 'var(--invest)', label: 'Investimento' }
+                };
+                const badge = typeBadgeColors[item.type] || typeBadgeColors.DESPESA;
 
-        const typeBadgeColors = {
-            DESPESA: { bg: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', label: 'Despesa' },
-            RECEITA: { bg: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', label: 'Receita' },
-            INVESTIMENTO: { bg: 'rgba(59, 130, 246, 0.1)', color: 'var(--invest)', label: 'Investimento' }
-        };
-        const badge = typeBadgeColors[item.type] || typeBadgeColors.DESPESA;
+                tr.innerHTML = `
+                    <td class="cell-date">${item.date.toLocaleDateString('pt-BR')}</td>
+                    <td class="cell-type"><span style="font-size:0.75rem; background:${badge.bg}; color:${badge.color}; padding:2px 8px; border-radius:4px; font-weight:600;">${badge.label}</span></td>
+                    <td class="cell-desc" style="font-weight:600;">${escapeHtml(item.desc)}</td>
+                    <td class="cell-cat">${escapeHtml(item.category)} ${item.subCat ? '<br><small style="color:var(--text-muted);">(' + escapeHtml(item.subCat) + ')</small>' : ''}</td>
+                    <td class="cell-meio"><span style="font-size:0.75rem; background:var(--bg-color); padding:2px 8px; border-radius:4px; font-weight:600;">${meioInfo}</span></td>
+                    <td class="cell-val" style="font-weight:700; color:${badge.color};">${fmt(item.value)}</td>
+                    <td class="cell-actions" style="text-align: center; white-space: nowrap;">
+                        <button class="action-icon-btn" title="Editar" onclick="editTransaction('${item.id}')">✏️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    }
 
-        tr.innerHTML = `
-            <td class="cell-date">${item.date.toLocaleDateString('pt-BR')}</td>
-            <td class="cell-type"><span style="font-size:0.75rem; background:${badge.bg}; color:${badge.color}; padding:2px 8px; border-radius:4px; font-weight:600;">${badge.label}</span></td>
-            <td class="cell-desc" style="font-weight:600;">${escapeHtml(item.desc)}</td>
-            <td class="cell-cat">${escapeHtml(item.category)} ${item.subCat ? '<br><small style="color:var(--text-muted);">('+escapeHtml(item.subCat)+')</small>' : ''}</td>
-            <td class="cell-meio"><span style="font-size:0.75rem; background:var(--bg-color); padding:2px 8px; border-radius:4px; font-weight:600;">${meioInfo}</span></td>
-            <td class="cell-val" style="font-weight:700; color:${badge.color};">${fmt(item.value)}</td>
-            <td class="cell-actions" style="text-align: center; white-space: nowrap;">
-                <button class="action-icon-btn" title="Editar" onclick="editTransaction('${item.id}')">✏️</button>
-            </td>
-        `;
-        tbody.appendChild(tr);
-    });
-
-    const anMesVal = document.getElementById('an_mes')?.value || 'all';
-    renderSmartInsights(anMesVal);
+    const insightYm = isSingleMonthPeriod ? `${targetY}-${targetM}` : 'all';
+    renderSmartInsights(insightYm);
 }

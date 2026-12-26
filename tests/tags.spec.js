@@ -287,6 +287,9 @@ test.describe('Descrições & Tags 2.0 - Prefixo Ancorado e Preservação de Col
         await page.click('#headerMenuList button:has-text("Análise de Gastos")');
         await expect(page.locator('#tab-analise')).toHaveClass(/active/);
 
+        await page.locator('#an_mes').selectOption('all');
+        await page.locator('#anFiltrosAvancadosSection summary').click();
+
         // O dropdown de tags #an_tag deve conter apenas "Trabalho" (e não "RGB" nem "Dell")
         const tagSelect = page.locator('#an_tag');
         await expect(tagSelect.locator('option[value="Trabalho"]')).toBeAttached();

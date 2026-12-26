@@ -98,6 +98,8 @@ function toggleTheme() {
     try {
         if (typeof renderInvestStats === 'function') renderInvestStats();
         if (typeof renderCategoryAverages === 'function') renderCategoryAverages();
+        if (typeof runAnaliseGastos === 'function') runAnaliseGastos();
+        if (typeof renderForecastTab === 'function') renderForecastTab();
     } catch (e) {
         console.warn('[Theme] Erro ao re-renderizar gráficos:', e);
     }

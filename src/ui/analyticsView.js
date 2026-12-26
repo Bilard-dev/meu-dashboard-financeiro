@@ -1,5 +1,6 @@
 // Aba Análise Objetiva de Gastos: PIX vs Cartão, Repetidos, Drill-down e Evolução 6M
 let analiseRightMode = 'recurring'; // 'recurring' | 'top'
+let analiseShowAllCategories = false;
 
 function initAnaliseTab() {
     const selMes = document.getElementById('an_mes');
@@ -262,6 +263,27 @@ function inspectAnaliseExpenseText(descText) {
     if (advEl) advEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+function toggleAnaliseShowAllCategories() {
+    analiseShowAllCategories = !analiseShowAllCategories;
+    runAnaliseGastos();
+}
+
+function focusAnaliseCardFromDiagnostic(cardName) {
+    const selPay = document.getElementById('an_pagamento');
+    const selCard = document.getElementById('an_cartao');
+    if (!selPay || !selCard) return;
+
+    const alreadySame = selPay.value === 'Cartão de Crédito' && selCard.value === cardName;
+    if (alreadySame) {
+        selCard.value = 'all';
+    } else {
+        selPay.value = 'Cartão de Crédito';
+        selCard.value = cardName;
+    }
+    syncAnalisePayControls();
+    runAnaliseGastos();
+}
+
 function updateAnaliseSubcategories() {
     const catVal = document.getElementById('an_categoria')?.value || 'all';
     const selSub = document.getElementById('an_subcategoria');
@@ -349,22 +371,24 @@ function matchesAnaliseDimensionFilters(d, { catVal = 'all', subVal = 'all', tag
 
 function renderAnaliseTrendChart(transactions, now, filters) {
     const canvas = document.getElementById('anTrendChart');
-    if (!canvas || typeof Chart === 'undefined' || typeof window.buildMonthlyPaymentTrend !== 'function') return;
+    if (!canvas || typeof Chart === 'undefined' || typeof window.buildMonthlyPaymentTrend !== 'function') return null;
 
     const trend = window.buildMonthlyPaymentTrend(transactions, 6, now, filters);
     const avgBadge = document.getElementById('anTrendAvgBadge');
     const subEl = document.getElementById('anTrendSubtitle');
     if (avgBadge) avgBadge.textContent = `Média 6M: ${fmt(trend.avgTotal)}/mês`;
 
+    const isCardBreakdownMode = filters.payVal === 'Cartão de Crédito' && filters.cardVal === 'all' && Array.isArray(trend.cardNames) && trend.cardNames.length > 0;
+
     if (subEl) {
         const activeParts = [];
         if (filters.payVal === 'PIX') activeParts.push('somente PIX');
-        else if (filters.payVal === 'Cartão de Crédito') activeParts.push(filters.cardVal !== 'all' ? filters.cardVal : 'somente Cartão');
+        else if (filters.payVal === 'Cartão de Crédito') activeParts.push(filters.cardVal !== 'all' ? filters.cardVal : 'faturas por Cartão');
         else if (filters.payVal === '__OUTROS__') activeParts.push('Outros meios');
         if (filters.catVal !== 'all') activeParts.push(filters.catVal);
         subEl.textContent = activeParts.length > 0
-            ? `Curva dos últimos 6 meses filtrada por ${activeParts.join(' • ')}.`
-            : 'Compare seus gastos mês a mês em PIX e Cartão contra a sua média.';
+            ? `Últimos 6 meses (${activeParts.join(' • ')}) — clique em uma barra para abrir o mês.`
+            : 'Clique em qualquer barra de mês para abrir e investigar por que os gastos subiram.';
     }
 
     if (charts.analiseTrend) {
@@ -376,50 +400,80 @@ function renderAnaliseTrendChart(transactions, now, filters) {
     const tickColor = isLight ? '#475569' : '#94a3b8';
     const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.12)';
     const avgLine = trend.months.map(() => trend.avgTotal);
+    const cardColors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#06b6d4'];
+
+    const datasets = isCardBreakdownMode
+        ? trend.cardNames.map((cName, idx) => ({
+            label: cName,
+            data: trend.months.map(m => (m.cards && m.cards[cName]) || 0),
+            backgroundColor: cardColors[idx % cardColors.length],
+            borderRadius: 4,
+            stack: 'gastos'
+        }))
+        : [
+            {
+                label: 'PIX',
+                data: trend.months.map(m => m.pix),
+                backgroundColor: '#8b5cf6',
+                borderRadius: 4,
+                stack: 'gastos'
+            },
+            {
+                label: 'Cartão',
+                data: trend.months.map(m => m.cartao),
+                backgroundColor: '#3b82f6',
+                borderRadius: 4,
+                stack: 'gastos'
+            },
+            {
+                label: 'Outros',
+                data: trend.months.map(m => m.outros),
+                backgroundColor: '#f59e0b',
+                borderRadius: 4,
+                stack: 'gastos'
+            }
+        ];
+
+    datasets.push({
+        type: 'line',
+        label: 'Média 6M',
+        data: avgLine,
+        borderColor: isLight ? '#64748b' : '#cbd5e1',
+        borderWidth: 1.5,
+        borderDash: [5, 5],
+        pointRadius: 0,
+        fill: false
+    });
 
     const ctx = canvas.getContext('2d');
+    canvas.style.cursor = 'pointer';
     charts.analiseTrend = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: trend.months.map(m => m.label),
-            datasets: [
-                {
-                    label: 'PIX',
-                    data: trend.months.map(m => m.pix),
-                    backgroundColor: '#8b5cf6',
-                    borderRadius: 4,
-                    stack: 'gastos'
-                },
-                {
-                    label: 'Cartão',
-                    data: trend.months.map(m => m.cartao),
-                    backgroundColor: '#3b82f6',
-                    borderRadius: 4,
-                    stack: 'gastos'
-                },
-                {
-                    label: 'Outros',
-                    data: trend.months.map(m => m.outros),
-                    backgroundColor: '#f59e0b',
-                    borderRadius: 4,
-                    stack: 'gastos'
-                },
-                {
-                    type: 'line',
-                    label: 'Média 6M',
-                    data: avgLine,
-                    borderColor: isLight ? '#64748b' : '#cbd5e1',
-                    borderWidth: 1.5,
-                    borderDash: [5, 5],
-                    pointRadius: 0,
-                    fill: false
-                }
-            ]
+            datasets
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
+            onClick: (_evt, activeEls) => {
+                if (!activeEls || activeEls.length === 0) return;
+                const barEl = activeEls.find(el => trend.months[el.index]) || activeEls[0];
+                const chosen = trend.months[barEl.index];
+                if (!chosen) return;
+                const selMes = document.getElementById('an_mes');
+                if (!selMes) return;
+                if (![...selMes.options].some(o => o.value === chosen.ym)) {
+                    const [yStr, mStr] = chosen.ym.split('-');
+                    const opt = document.createElement('option');
+                    opt.value = chosen.ym;
+                    opt.textContent = `Mês: ${monthNamesBR[parseInt(mStr, 10)]} ${yStr}`;
+                    selMes.appendChild(opt);
+                }
+                selMes.value = chosen.ym;
+                onAnalisePeriodChange();
+            },
             plugins: {
                 legend: {
                     position: 'top',
@@ -450,6 +504,8 @@ function renderAnaliseTrendChart(transactions, now, filters) {
             }
         }
     });
+
+    return trend;
 }
 
 function runAnaliseGastos() {
@@ -597,17 +653,22 @@ function runAnaliseGastos() {
     if (totalGastoEl) totalGastoEl.innerText = fmt(totalDespesasFocus);
 
     const compBadge = document.getElementById('an-comparativo-badge');
+    let prevExpensesForDiag = [];
+    let compPrevM = 0;
+    if (isSingleMonthPeriod) {
+        compPrevM = targetM === 0 ? 11 : targetM - 1;
+        const compPrevY = targetM === 0 ? targetY - 1 : targetY;
+        prevExpensesForDiag = globalData.filter(d =>
+            d.type === 'DESPESA' &&
+            d.year === compPrevY &&
+            d.month === compPrevM &&
+            matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal })
+        );
+    }
+
     if (compBadge) {
         if (isSingleMonthPeriod) {
-            const compPrevM = targetM === 0 ? 11 : targetM - 1;
-            const compPrevY = targetM === 0 ? targetY - 1 : targetY;
-            const prevExpenses = globalData.filter(d =>
-                d.type === 'DESPESA' &&
-                d.year === compPrevY &&
-                d.month === compPrevM &&
-                matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal })
-            );
-            const totalPrevExpenses = prevExpenses.reduce((a, b) => a + b.value, 0);
+            const totalPrevExpenses = prevExpensesForDiag.reduce((a, b) => a + b.value, 0);
 
             if (totalPrevExpenses > 0) {
                 const diffPct = ((totalDespesasFocus - totalPrevExpenses) / totalPrevExpenses) * 100;
@@ -753,7 +814,14 @@ function runAnaliseGastos() {
         if (sortedCategories.length === 0) {
             barsContainer.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.85rem;">Nenhum gasto registrado para este filtro.</div>';
         } else {
-            sortedCategories.forEach(([catName, catTotal], idx) => {
+            const TOP_CAT_LIMIT = 7;
+            const selectedIdx = catVal !== 'all'
+                ? sortedCategories.findIndex(([cName]) => normalizeCatalogName(cName) === normalizeCatalogName(catVal))
+                : -1;
+            const shouldShowAll = analiseShowAllCategories || sortedCategories.length <= TOP_CAT_LIMIT || selectedIdx >= TOP_CAT_LIMIT;
+            const visibleCategories = shouldShowAll ? sortedCategories : sortedCategories.slice(0, TOP_CAT_LIMIT);
+
+            visibleCategories.forEach(([catName, catTotal], idx) => {
                 const color = paletteColors[idx % paletteColors.length];
                 const pct = totalDespesasPay > 0 ? ((catTotal / totalDespesasPay) * 100).toFixed(1) : 0;
                 const isSelected = catVal !== 'all' && normalizeCatalogName(catName) === normalizeCatalogName(catVal);
@@ -806,6 +874,19 @@ function runAnaliseGastos() {
 
                 barsContainer.appendChild(row);
             });
+
+            if (sortedCategories.length > TOP_CAT_LIMIT) {
+                const restCount = sortedCategories.length - TOP_CAT_LIMIT;
+                const restTotal = sortedCategories.slice(TOP_CAT_LIMIT).reduce((s, [, v]) => s + v, 0);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'an-show-more-btn';
+                btn.textContent = shouldShowAll
+                    ? 'Mostrar menos (Top 7)'
+                    : `Ver todas as ${sortedCategories.length} categorias (+${restCount} • ${fmt(restTotal)})`;
+                btn.onclick = toggleAnaliseShowAllCategories;
+                barsContainer.appendChild(btn);
+            }
         }
     }
 
@@ -882,8 +963,68 @@ function runAnaliseGastos() {
         }
     }
 
-    // BLOCO 4: Evolução dos Últimos 6 Meses
-    renderAnaliseTrendChart(globalData, now, { catVal, subVal, tagVal, payVal, cardVal });
+    // BLOCO 4: Evolução dos Últimos 6 Meses + Diagnóstico ("Por que variou?" e Faturas por Cartão)
+    const trendData = renderAnaliseTrendChart(globalData, now, { catVal, subVal, tagVal, payVal, cardVal });
+
+    const diagBox = document.getElementById('anDiagnosticBox');
+    const diagMain = document.getElementById('anDiagnosticMain');
+    const diagCards = document.getElementById('anCardsBreakdown');
+    if (diagBox && diagMain && typeof window.buildPeriodDiagnostic === 'function') {
+        const diag = window.buildPeriodDiagnostic(despesasFocus, prevExpensesForDiag);
+        const payFocusLabel = payVal === 'PIX'
+            ? 'no PIX'
+            : (payVal === 'Cartão de Crédito' ? (cardVal !== 'all' ? `no ${cardVal}` : 'no Cartão') : (payVal === '__OUTROS__' ? 'em Outros' : 'no período'));
+
+        const parts = [];
+        if (isSingleMonthPeriod && diag.prevTotal > 0) {
+            if (diag.deltaTotal > 0 && diag.topDrivers.length > 0) {
+                const pctStr = diag.deltaPct !== null ? ` (+${diag.deltaPct.toFixed(1)}%)` : '';
+                parts.push(`<span>🔍 <b>Por que subiu ${payFocusLabel}:</b> +${fmt(diag.deltaTotal)}${pctStr} vs ${monthNamesBR[compPrevM]} — puxado por</span>`);
+                diag.topDrivers.forEach(dr => {
+                    const safeCat = escapeHtml(dr.category);
+                    parts.push(`<button type="button" class="an-diag-driver-chip" data-diag-cat="${safeCat}">${safeCat} +${fmt(dr.diff)}</button>`);
+                });
+            } else if (diag.deltaTotal < 0 && diag.topDrops.length > 0) {
+                const pctStr = diag.deltaPct !== null ? ` (${diag.deltaPct.toFixed(1)}%)` : '';
+                parts.push(`<span>📉 <b>Por que caiu ${payFocusLabel}:</b> −${fmt(Math.abs(diag.deltaTotal))}${pctStr} vs ${monthNamesBR[compPrevM]} — redução em</span>`);
+                diag.topDrops.forEach(dr => {
+                    const safeCat = escapeHtml(dr.category);
+                    parts.push(`<button type="button" class="an-diag-driver-chip is-drop" data-diag-cat="${safeCat}">${safeCat} −${fmt(Math.abs(dr.diff))}</button>`);
+                });
+            } else if (diag.biggestExpense) {
+                parts.push(`<span>🔍 <b>Em linha com ${monthNamesBR[compPrevM]}:</b> maior gasto ${payFocusLabel} foi <b>${escapeHtml(diag.biggestExpense.desc)}</b> (${fmt(diag.biggestExpense.value)}).</span>`);
+            }
+        } else if (!isSingleMonthPeriod && trendData && trendData.peakMonth) {
+            parts.push(`<span>🔍 <b>Mês de pico (6M) ${payFocusLabel}:</b> <b>${escapeHtml(trendData.peakMonth.label)}</b> (${fmt(trendData.peakMonth.total)}) — clique nessa barra no gráfico abaixo para investigar</span>`);
+        } else if (diag.biggestExpense) {
+            parts.push(`<span>🔍 <b>Maior gasto ${payFocusLabel}:</b> <b>${escapeHtml(diag.biggestExpense.desc)}</b> (${fmt(diag.biggestExpense.value)} em ${escapeHtml(diag.biggestExpense.category)}).</span>`);
+        }
+
+        diagMain.innerHTML = parts.join('');
+        diagMain.style.display = parts.length > 0 ? 'flex' : 'none';
+        diagMain.querySelectorAll('[data-diag-cat]').forEach(btn => {
+            btn.addEventListener('click', () => filterAnaliseCategory(btn.dataset.diagCat));
+        });
+
+        const showCardBreakdown = diagCards && diag.cardsBreakdown.length > 0 && payVal !== 'PIX' && payVal !== '__OUTROS__';
+        if (showCardBreakdown) {
+            diagCards.innerHTML = `<span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-right:2px;">💳 Faturas no período:</span>` +
+                diag.cardsBreakdown.map(cb => {
+                    const isAct = payVal === 'Cartão de Crédito' && cardVal === cb.card;
+                    const safeCard = escapeHtml(cb.card);
+                    return `<button type="button" class="an-card-pill${isAct ? ' is-active' : ''}" data-diag-card="${safeCard}">${safeCard}: <b>${fmt(cb.total)}</b> <small>(${cb.pct}%)</small></button>`;
+                }).join('');
+            diagCards.style.display = 'flex';
+            diagCards.querySelectorAll('[data-diag-card]').forEach(btn => {
+                btn.addEventListener('click', () => focusAnaliseCardFromDiagnostic(btn.dataset.diagCard));
+            });
+        } else if (diagCards) {
+            diagCards.innerHTML = '';
+            diagCards.style.display = 'none';
+        }
+
+        diagBox.style.display = (parts.length > 0 || showCardBreakdown) ? 'flex' : 'none';
+    }
 
     // BLOCO 5 (Sob demanda): Médias por meio + Médias por categoria + Tabela detalhada
     const outflowsPeriod = calculateEffectivePaymentOutflows(despesasPeriodo, globalCreditSettlements);

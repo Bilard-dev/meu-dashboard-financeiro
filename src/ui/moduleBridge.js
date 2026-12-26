@@ -45,7 +45,8 @@ import {
     splitFixedVsVariableExpenses,
     aggregateRecurringExpenses,
     buildMonthlyPaymentTrend,
-    projectEndOfMonthSpending
+    projectEndOfMonthSpending,
+    buildPeriodDiagnostic
 } from '../domain/analytics/analyticsEngine.js';
 
 import {
@@ -238,3 +239,4 @@ window.splitFixedVsVariableExpenses = splitFixedVsVariableExpenses;
 window.aggregateRecurringExpenses = aggregateRecurringExpenses;
 window.buildMonthlyPaymentTrend = buildMonthlyPaymentTrend;
 window.projectEndOfMonthSpending = projectEndOfMonthSpending;
+window.buildPeriodDiagnostic = buildPeriodDiagnostic;

@@ -8,7 +8,8 @@ import {
     splitFixedVsVariableExpenses,
     aggregateRecurringExpenses,
     buildMonthlyPaymentTrend,
-    projectEndOfMonthSpending
+    projectEndOfMonthSpending,
+    buildPeriodDiagnostic
 } from '../../src/domain/analytics/analyticsEngine.js';
 
 describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (Fase 4.7-A)', () => {
@@ -287,5 +288,28 @@ describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (F
         assert.equal(res.daysInMonth, 31);
         assert.equal(res.dailyRate, 100);
         assert.equal(res.projectedTotal, 3100);
+    });
+
+    it('20. buildPeriodDiagnostic identifica drivers de alta e detalhamento por cartão', () => {
+        const current = [
+            { desc: '[Viagem] Hotel', category: 'Lazer', pagamento: 'PIX', value: 1200 },
+            { desc: 'Mercado', category: 'Alimentação', pagamento: 'Cartão de Crédito', cartao: 'Nubank', value: 500 },
+            { desc: 'Uber', category: 'Transporte', pagamento: 'Cartão de Crédito', cartao: 'Itau', value: 100 }
+        ];
+        const prev = [
+            { desc: 'Mercado Anterior', category: 'Alimentação', pagamento: 'Cartão de Crédito', cartao: 'Nubank', value: 450 },
+            { desc: 'Hotel Anterior', category: 'Lazer', pagamento: 'PIX', value: 200 }
+        ];
+
+        const diag = buildPeriodDiagnostic(current, prev);
+        assert.equal(diag.currentTotal, 1800);
+        assert.equal(diag.prevTotal, 650);
+        assert.equal(diag.deltaTotal, 1150);
+        assert.equal(diag.topDrivers[0].category, 'Lazer');
+        assert.equal(diag.topDrivers[0].diff, 1000);
+        assert.equal(diag.cardsBreakdown.length, 2);
+        assert.equal(diag.cardsBreakdown[0].card, 'Nubank');
+        assert.equal(diag.cardsBreakdown[0].total, 500);
+        assert.equal(diag.biggestExpense.desc, 'Hotel');
     });
 });

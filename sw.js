@@ -1,6 +1,6 @@
 // Service Worker - Dashboard Financeiro Pessoal PWA
 // Versão do Cache
-const CACHE_NAME = 'financas-pwa-v59';
+const CACHE_NAME = 'financas-pwa-v60';
 
 // Recursos essenciais da interface (App Shell)
 const STATIC_ASSETS = [
@@ -94,7 +94,7 @@ self.addEventListener('fetch', (event) => {
   // Evita que o usuário fique preso em uma versão desatualizada após novo deploy
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
@@ -112,7 +112,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 3. ASSETS ESTÁTICOS LOCAIS:
-  // CSS/JS usam Network-First com fallback de cache para nunca dessincronizar com o index.html pós-deploy
+  // CSS/JS usam Network-First com revalidação forçada (no-cache HTTP) para nunca dessincronizar com o index.html pós-deploy
   if (url.origin === self.location.origin) {
     const isCodeAsset =
       request.destination === 'style' ||
@@ -122,7 +122,7 @@ self.addEventListener('fetch', (event) => {
 
     if (isCodeAsset) {
       event.respondWith(
-        fetch(request)
+        fetch(request, { cache: 'no-cache' })
           .then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
               const copy = networkResponse.clone();

@@ -26,7 +26,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body class="dark-theme">
     <!-- CONTAINER DE NOTIFICAÇÕES TOAST -->
@@ -463,6 +463,12 @@
                             <span class="an-split-card" id="an-split-card-bar" style="width: 0%;"></span>
                         </div>
                     </div>
+                </div>
+
+                <!-- DIAGNÓSTICO AUTOMÁTICO: POR QUE VARIOU + FATURAS POR CARTÃO -->
+                <div id="anDiagnosticBox" class="an-diagnostic-box" style="display: none;">
+                    <div id="anDiagnosticMain" class="an-diag-main"></div>
+                    <div id="anCardsBreakdown" class="an-cards-breakdown" style="display: none;"></div>
                 </div>
 
                 <!-- BLOCO 3: ONDE ESTÁ INDO & ONDE CORTAR -->
@@ -2312,21 +2318,30 @@
     </div>
 
     <!-- Módulos Core ES6 & Controladores de Interface -->
-    <script type="module" src="./src/ui/moduleBridge.js"></script>
-    <script defer src="./src/ui/appCore.js"></script>
-    <script defer src="./src/ui/navigation.js"></script>
-    <script defer src="./src/ui/transactionsController.js"></script>
-    <script defer src="./src/ui/analyticsView.js"></script>
-    <script defer src="./src/ui/dashboardView.js"></script>
-    <script defer src="./src/ui/invoicesView.js"></script>
-    <script defer src="./src/ui/investmentsView.js"></script>
-    <script defer src="./src/ui/forecastView.js"></script>
-    <script defer src="./src/ui/adminView.js"></script>
+    <script type="module" src="./src/ui/moduleBridge.js?v=60"></script>
+    <script defer src="./src/ui/appCore.js?v=60"></script>
+    <script defer src="./src/ui/navigation.js?v=60"></script>
+    <script defer src="./src/ui/transactionsController.js?v=60"></script>
+    <script defer src="./src/ui/analyticsView.js?v=60"></script>
+    <script defer src="./src/ui/dashboardView.js?v=60"></script>
+    <script defer src="./src/ui/invoicesView.js?v=60"></script>
+    <script defer src="./src/ui/investmentsView.js?v=60"></script>
+    <script defer src="./src/ui/forecastView.js?v=60"></script>
+    <script defer src="./src/ui/adminView.js?v=60"></script>
     <!-- PWA SERVICE WORKER REGISTRATION -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
+                const hadController = !!navigator.serviceWorker.controller;
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (hadController && !refreshing) {
+                        refreshing = true;
+                        window.location.reload();
+                    }
+                });
                 navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    .then((reg) => reg.update && reg.update().catch(() => {}))
                     .catch((err) => {
                         console.warn('PWA ServiceWorker registration failed:', err);
                     });

@@ -747,4 +747,56 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         await expect(page.locator('#analiseTableBody')).toContainText('Uber Corrida');
     });
 
+    test('13. Aba Análise de Gastos: Diagnóstico "Por que subiu", Faturas por Cartão clicáveis e colapso Top 7 categorias', async ({ page }) => {
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 10);
+        const prevYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+        // Cria 9 categorias no mês atual + base menor no mês passado para disparar diagnóstico + Top 7 collapse
+        const cats = ['Cat A', 'Cat B', 'Cat C', 'Cat D', 'Cat E', 'Cat F', 'Cat G', 'Cat H', 'Cat I'];
+        const txs = cats.map((cat, idx) => ({
+            id: `tx-c-${idx}`,
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: `${ym}-0${idx + 1}`,
+            descricao: `Compra ${cat}`,
+            valor: (9 - idx) * 100,
+            pagamento: idx < 2 ? 'Cartão de Crédito' : 'PIX',
+            cartao: idx === 0 ? 'Nubank' : (idx === 1 ? 'Banco do Brasil' : undefined),
+            categoria: cat
+        }));
+        txs.push({
+            id: 'tx-prev-base',
+            user_id: 'test-user-uuid-1234',
+            tipo: 'Despesa',
+            data: `${prevYm}-05`,
+            descricao: 'Base Mês Passado',
+            valor: 200,
+            pagamento: 'PIX',
+            categoria: 'Cat I'
+        });
+
+        await setupAuthenticatedApp(page, { transactions: txs });
+        await page.click('#menuBtn');
+        await page.click('#headerMenuList button:has-text("Análise de Gastos")');
+
+        // Diagnóstico mostra por que subiu e faturas por cartão clicáveis
+        await expect(page.locator('#anDiagnosticBox')).toBeVisible();
+        await expect(page.locator('#anDiagnosticMain')).toContainText('Por que subiu');
+        await expect(page.locator('#anDiagnosticMain')).toContainText('Cat A');
+        await expect(page.locator('#anCardsBreakdown')).toContainText('Nubank');
+        await expect(page.locator('#anCardsBreakdown')).toContainText('Banco do Brasil');
+
+        // Top 7 categorias colapsadas com botão "Ver todas as 9 categorias"
+        await expect(page.locator('#anCategoryBarsList .an-cat-row')).toHaveCount(7);
+        await page.locator('#anCategoryBarsList .an-show-more-btn').click();
+        await expect(page.locator('#anCategoryBarsList .an-cat-row')).toHaveCount(9);
+
+        // Clica no pill de fatura 'Nubank' no diagnóstico -> filtra Cartão = Nubank
+        await page.locator('#anCardsBreakdown .an-card-pill:has-text("Nubank")').click();
+        await expect(page.locator('#an-total-gasto')).toContainText('900,00');
+        await expect(page.locator('#an_top_cartao')).toHaveValue('Nubank');
+    });
+
 });

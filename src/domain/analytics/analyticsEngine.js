@@ -408,12 +408,13 @@ export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now
         const d = new Date(endYear, endMonth - i, 1);
         const ym = `${d.getFullYear()}-${d.getMonth()}`;
         const label = `${SHORT_MONTHS_PT[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
-        const entry = { ym, label, pix: 0, cartao: 0, outros: 0, total: 0 };
+        const entry = { ym, label, pix: 0, cartao: 0, outros: 0, total: 0, cards: {} };
         buckets.push(entry);
         bucketMap.set(ym, entry);
     }
 
     const { catVal = 'all', subVal = 'all', tagVal = 'all', payVal = 'all', cardVal = 'all' } = filters;
+    const cardTotals6M = {};
 
     if (Array.isArray(transactions)) {
         transactions.forEach(d => {
@@ -441,26 +442,142 @@ export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now
             const isCard = !isPix && ((d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao));
 
             if (isPix) bucket.pix += val;
-            else if (isCard) bucket.cartao += val;
+            else if (isCard) {
+                bucket.cartao += val;
+                const cName = d.cartao || 'Cartão';
+                bucket.cards[cName] = Math.round(((bucket.cards[cName] || 0) + val) * 100) / 100;
+                cardTotals6M[cName] = (cardTotals6M[cName] || 0) + val;
+            }
             else bucket.outros += val;
         });
     }
 
     let sumTotals = 0;
+    let peakMonth = null;
     buckets.forEach(b => {
         b.pix = Math.round(b.pix * 100) / 100;
         b.cartao = Math.round(b.cartao * 100) / 100;
         b.outros = Math.round(b.outros * 100) / 100;
         b.total = Math.round((b.pix + b.cartao + b.outros) * 100) / 100;
         sumTotals += b.total;
+        if (b.total > 0 && (!peakMonth || b.total > peakMonth.total)) {
+            peakMonth = { ym: b.ym, label: b.label, total: b.total };
+        }
     });
 
     const activeMonthsWithSpend = buckets.filter(b => b.total > 0).length;
     const avgDivisor = activeMonthsWithSpend > 0 ? activeMonthsWithSpend : safeCount;
+    const cardNames = Object.entries(cardTotals6M)
+        .sort((a, b) => b[1] - a[1])
+        .map(entry => entry[0]);
 
     return {
         months: buckets,
+        cardNames,
+        peakMonth,
         avgTotal: Math.round((sumTotals / avgDivisor) * 100) / 100
+    };
+}
+
+/**
+ * Explica por que o período selecionado gastou mais ou menos e detalha faturas por cartão.
+ *
+ * @param {Array<object>} currentExpenses
+ * @param {Array<object>} [prevExpenses=[]]
+ * @returns {{
+ *   currentTotal: number,
+ *   prevTotal: number,
+ *   deltaTotal: number,
+ *   deltaPct: number|null,
+ *   topDrivers: Array<{ category: string, current: number, prev: number, diff: number }>,
+ *   topDrops: Array<{ category: string, current: number, prev: number, diff: number }>,
+ *   cardsBreakdown: Array<{ card: string, total: number, count: number, pct: number }>,
+ *   biggestExpense: { desc: string, value: number, category: string, paymentLabel: string }|null
+ * }}
+ */
+export function buildPeriodDiagnostic(currentExpenses = [], prevExpenses = []) {
+    const currMap = new Map();
+    const prevMap = new Map();
+    const cardMap = new Map();
+
+    let currentTotal = 0;
+    let prevTotal = 0;
+    let cardTotalAll = 0;
+    let biggestExpense = null;
+
+    if (Array.isArray(currentExpenses)) {
+        currentExpenses.forEach(d => {
+            if (!d) return;
+            const val = Number(d.value ?? d.valor) || 0;
+            const cat = d.category || d.categoria || 'Outros';
+            currentTotal += val;
+            currMap.set(cat, (currMap.get(cat) || 0) + val);
+
+            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
+            const isCard = !isPix && ((d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao));
+            if (isCard) {
+                const cName = d.cartao || 'Cartão';
+                const prevCard = cardMap.get(cName) || { total: 0, count: 0 };
+                cardMap.set(cName, { total: prevCard.total + val, count: prevCard.count + 1 });
+                cardTotalAll += val;
+            }
+
+            const rawDesc = String(d.desc ?? d.descricao ?? '').replace(/^\s*\[.*?\]\s*/, '').trim() || cat;
+            if (!biggestExpense || val > biggestExpense.value) {
+                biggestExpense = {
+                    desc: rawDesc,
+                    value: Math.round(val * 100) / 100,
+                    category: cat,
+                    paymentLabel: isCard ? (d.cartao || 'Cartão') : (d.pagamento || 'PIX')
+                };
+            }
+        });
+    }
+
+    if (Array.isArray(prevExpenses)) {
+        prevExpenses.forEach(d => {
+            if (!d) return;
+            const val = Number(d.value ?? d.valor) || 0;
+            const cat = d.category || d.categoria || 'Outros';
+            prevTotal += val;
+            prevMap.set(cat, (prevMap.get(cat) || 0) + val);
+        });
+    }
+
+    const allCats = new Set([...currMap.keys(), ...prevMap.keys()]);
+    const diffs = Array.from(allCats).map(category => {
+        const current = Math.round((currMap.get(category) || 0) * 100) / 100;
+        const prev = Math.round((prevMap.get(category) || 0) * 100) / 100;
+        const diff = Math.round((current - prev) * 100) / 100;
+        return { category, current, prev, diff };
+    });
+
+    const topDrivers = diffs.filter(x => x.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 3);
+    const topDrops = diffs.filter(x => x.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 2);
+
+    const cardsBreakdown = Array.from(cardMap.entries())
+        .map(([card, info]) => ({
+            card,
+            total: Math.round(info.total * 100) / 100,
+            count: info.count,
+            pct: cardTotalAll > 0 ? Math.round((info.total / cardTotalAll) * 100) : 0
+        }))
+        .sort((a, b) => b.total - a.total);
+
+    currentTotal = Math.round(currentTotal * 100) / 100;
+    prevTotal = Math.round(prevTotal * 100) / 100;
+    const deltaTotal = Math.round((currentTotal - prevTotal) * 100) / 100;
+    const deltaPct = prevTotal > 0 ? Math.round(((currentTotal - prevTotal) / prevTotal) * 1000) / 10 : null;
+
+    return {
+        currentTotal,
+        prevTotal,
+        deltaTotal,
+        deltaPct,
+        topDrivers,
+        topDrops,
+        cardsBreakdown,
+        biggestExpense
     };
 }
 

@@ -2768,6 +2768,96 @@
             padding: 1px 6px;
             border-radius: 999px;
         }
+        .an-diagnostic-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 11px 15px;
+            margin-bottom: 14px;
+            border-radius: 12px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--blue);
+            font-size: 0.84rem;
+            color: var(--text);
+        }
+        .an-diag-main {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+            line-height: 1.45;
+        }
+        .an-diag-driver-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(239, 111, 108, 0.12);
+            color: var(--red);
+            border: 1px solid rgba(239, 111, 108, 0.26);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.77rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+        .an-diag-driver-chip.is-drop {
+            background: rgba(76, 195, 138, 0.12);
+            color: var(--green);
+            border-color: rgba(76, 195, 138, 0.28);
+        }
+        .an-diag-driver-chip:hover {
+            filter: brightness(1.08);
+        }
+        .an-cards-breakdown {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--line);
+        }
+        .an-card-pill {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--panel2);
+            border: 1px solid var(--line);
+            color: var(--text);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .an-card-pill:hover,
+        .an-card-pill.is-active {
+            border-color: var(--blue);
+            background: rgba(79, 140, 255, 0.12);
+            color: var(--blue);
+        }
+        .an-show-more-btn {
+            align-self: flex-start;
+            margin-top: 4px;
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--blue);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .an-show-more-btn:hover {
+            background: rgba(79, 140, 255, 0.1);
+            border-color: var(--blue);
+        }
         .top-expenses-list {
             display: flex;
             flex-direction: column;

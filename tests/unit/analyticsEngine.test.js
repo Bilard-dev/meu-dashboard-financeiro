@@ -9,7 +9,9 @@ import {
     aggregateRecurringExpenses,
     buildMonthlyPaymentTrend,
     projectEndOfMonthSpending,
-    buildPeriodDiagnostic
+    buildPeriodDiagnostic,
+    isCardPaymentExpense,
+    getRealizedCompetenceExpenses
 } from '../../src/domain/analytics/analyticsEngine.js';
 
 describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (Fase 4.7-A)', () => {
@@ -311,5 +313,30 @@ describe('analyticsEngine — Motor Puro de Médias Financeiras e Comparativo (F
         assert.equal(diag.cardsBreakdown[0].card, 'Nubank');
         assert.equal(diag.cardsBreakdown[0].total, 500);
         assert.equal(diag.biggestExpense.desc, 'Hotel');
+    });
+
+    it('21. getRealizedCompetenceExpenses e buildMonthlyPaymentTrend (competence) batem com Faturas e reconhecem PIX Parcelado com cartao', () => {
+        const txs = [
+            // Compra em Nov/2026 marcada para proxima fatura (Dez/2026)
+            { id: 'c1', type: 'DESPESA', rawDate: '2026-11-28', year: 2026, month: 10, pagamento: 'Cartão de Crédito', cartao: 'ML CRÉDITO', faturaDestino: 'PROXIMA', category: 'Presentes', value: 200 },
+            // Parcela 1/3 em Out/2026 -> parcela 3/3 cai na fatura de Dez/2026
+            { id: 'c2', type: 'DESPESA', rawDate: '2026-10-10', year: 2026, month: 9, pagamento: 'Cartão de Crédito', cartao: 'NUBANK', parcela: '1/3', category: 'Eletrônicos', value: 90 },
+            // PIX Parcelado vinculado ao campo cartao
+            { id: 'c3', type: 'DESPESA', rawDate: '2026-12-05', year: 2026, month: 11, pagamento: 'PIX', cartao: 'PIX PARCELADO', category: 'Outros', value: 15 },
+            // PIX puro em Dez/2026
+            { id: 'p1', type: 'DESPESA', rawDate: '2026-12-08', year: 2026, month: 11, pagamento: 'PIX', category: 'Alimentação', value: 100 }
+        ];
+
+        assert.equal(isCardPaymentExpense(txs[2]), true);
+        assert.equal(isCardPaymentExpense(txs[3]), false);
+
+        const dezExpenses = getRealizedCompetenceExpenses('2026-11', txs, []);
+        assert.equal(dezExpenses.length, 4);
+
+        const trendComp = buildMonthlyPaymentTrend(txs, 6, new Date('2026-12-15T12:00:00'), {}, { basis: 'competence' });
+        const dezBucket = trendComp.months[5];
+        assert.equal(dezBucket.ym, '2026-11');
+        assert.equal(dezBucket.cartao, 305); // 200 + 90 + 15
+        assert.equal(dezBucket.pix, 100);
     });
 });

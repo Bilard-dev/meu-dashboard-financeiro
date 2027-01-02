@@ -1,6 +1,7 @@
 // Aba Análise Objetiva de Gastos: PIX vs Cartão, Repetidos, Drill-down e Evolução 6M
 let analiseRightMode = 'recurring'; // 'recurring' | 'top'
 let analiseShowAllCategories = false;
+let analiseDateBasis = 'competence'; // 'competence' (Mês da fatura) | 'purchase' (Data da compra)
 
 function initAnaliseTab() {
     const selMes = document.getElementById('an_mes');
@@ -132,6 +133,16 @@ function syncAnalisePayControls() {
     if (topCardSel) {
         topCardSel.value = cardVal;
     }
+
+    document.querySelectorAll('#anDateBasisSeg button').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.basis === analiseDateBasis);
+    });
+}
+
+function setAnaliseDateBasis(basis) {
+    analiseDateBasis = basis === 'purchase' ? 'purchase' : 'competence';
+    syncAnalisePayControls();
+    runAnaliseGastos();
 }
 
 function setAnalisePayFilter(payVal) {
@@ -334,6 +345,7 @@ function resetAnaliseAdvancedFilters() {
 
 function resetAnaliseFilters() {
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    analiseDateBasis = 'competence';
     setVal('an_mes', 'current_month');
     setVal('an_data_inicio', '');
     setVal('an_data_fim', '');
@@ -347,10 +359,17 @@ function resetAnaliseFilters() {
 function matchesAnalisePayFilter(d, payVal, cardVal) {
     if (!d) return false;
     if (payVal && payVal !== 'all') {
+        const isCard = typeof window.isCardPaymentExpense === 'function'
+            ? window.isCardPaymentExpense(d)
+            : Boolean(d.cartao || d.pagamento === 'Cartão de Crédito' || (d.pagamento && String(d.pagamento).includes('Cartão')));
+        const isPix = !isCard && normalizeCatalogName(d.pagamento) === 'pix';
+
         if (payVal === '__OUTROS__') {
-            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
-            const isCard = !isPix && (d.pagamento === 'Cartão de Crédito' || Boolean(d.cartao));
             if (isPix || isCard) return false;
+        } else if (payVal === 'Cartão de Crédito') {
+            if (!isCard) return false;
+        } else if (payVal === 'PIX') {
+            if (!isPix) return false;
         } else if (d.pagamento !== payVal) {
             return false;
         }
@@ -373,7 +392,10 @@ function renderAnaliseTrendChart(transactions, now, filters) {
     const canvas = document.getElementById('anTrendChart');
     if (!canvas || typeof Chart === 'undefined' || typeof window.buildMonthlyPaymentTrend !== 'function') return null;
 
-    const trend = window.buildMonthlyPaymentTrend(transactions, 6, now, filters);
+    const trend = window.buildMonthlyPaymentTrend(transactions, 6, now, filters, {
+        basis: analiseDateBasis,
+        settlements: typeof globalCreditSettlements !== 'undefined' ? globalCreditSettlements : []
+    });
     const avgBadge = document.getElementById('anTrendAvgBadge');
     const subEl = document.getElementById('anTrendSubtitle');
     if (avgBadge) avgBadge.textContent = `Média 6M: ${fmt(trend.avgTotal)}/mês`;
@@ -526,7 +548,7 @@ function runAnaliseGastos() {
 
     syncAnalisePayControls();
 
-    // 1. Filtra por PERÍODO
+    // 1. Filtra por PERÍODO (respeitando Mês da Fatura vs Data da Compra)
     let baseFiltered = globalData;
     const now = new Date();
     const currYear = now.getFullYear();
@@ -536,11 +558,13 @@ function runAnaliseGastos() {
     let targetY = currYear;
     let targetM = currMonth;
     let isSingleMonthPeriod = false;
+    const competenceYms = [];
 
     if (periodVal === 'current_month') {
         baseFiltered = baseFiltered.filter(d => d.year === currYear && d.month === currMonth);
         periodoDescTexto = `${monthNamesBR[currMonth]} ${currYear}`;
         isSingleMonthPeriod = true;
+        competenceYms.push(`${currYear}-${currMonth}`);
     } else if (periodVal === 'last_month') {
         const lastMDate = new Date(currYear, currMonth - 1, 1);
         targetY = lastMDate.getFullYear();
@@ -548,17 +572,29 @@ function runAnaliseGastos() {
         baseFiltered = baseFiltered.filter(d => d.year === targetY && d.month === targetM);
         periodoDescTexto = `${monthNamesBR[targetM]} ${targetY}`;
         isSingleMonthPeriod = true;
+        competenceYms.push(`${targetY}-${targetM}`);
     } else if (periodVal === 'last_3_months') {
         const minDate = new Date(currYear, currMonth - 2, 1);
         baseFiltered = baseFiltered.filter(d => d.date >= minDate && d.date <= new Date(currYear, currMonth + 1, 0, 23, 59, 59));
         periodoDescTexto = 'Últimos 3 Meses';
+        for (let i = 2; i >= 0; i--) {
+            const mDate = new Date(currYear, currMonth - i, 1);
+            competenceYms.push(`${mDate.getFullYear()}-${mDate.getMonth()}`);
+        }
     } else if (periodVal === 'last_6_months') {
         const minDate = new Date(currYear, currMonth - 5, 1);
         baseFiltered = baseFiltered.filter(d => d.date >= minDate && d.date <= new Date(currYear, currMonth + 1, 0, 23, 59, 59));
         periodoDescTexto = 'Últimos 6 Meses';
+        for (let i = 5; i >= 0; i--) {
+            const mDate = new Date(currYear, currMonth - i, 1);
+            competenceYms.push(`${mDate.getFullYear()}-${mDate.getMonth()}`);
+        }
     } else if (periodVal === 'current_year') {
         baseFiltered = baseFiltered.filter(d => d.year === currYear);
         periodoDescTexto = `Ano de ${currYear}`;
+        for (let m = 0; m < 12; m++) {
+            competenceYms.push(`${currYear}-${m}`);
+        }
     } else if (periodVal === 'custom') {
         if (dataInicioVal) baseFiltered = baseFiltered.filter(d => d.rawDate >= dataInicioVal);
         if (dataFimVal) baseFiltered = baseFiltered.filter(d => d.rawDate <= dataFimVal);
@@ -582,7 +618,29 @@ function runAnaliseGastos() {
         baseFiltered = baseFiltered.filter(d => d.year === pY && d.month === pM);
         periodoDescTexto = `${monthNamesBR[pM]} ${pY}`;
         isSingleMonthPeriod = true;
+        competenceYms.push(`${pY}-${pM}`);
     }
+
+    const useCompetenceForExpenses = analiseDateBasis === 'competence' && periodVal !== 'custom';
+    const setts = typeof globalCreditSettlements !== 'undefined' ? globalCreditSettlements : [];
+
+    // Receitas e Investimentos sempre seguem a data civil do período;
+    // Despesas seguem Mês da Fatura (Competência) ou Data da Compra conforme toggle.
+    let despesasPeriodo = baseFiltered.filter(d => d.type === 'DESPESA');
+    if (useCompetenceForExpenses && typeof window.getRealizedCompetenceExpenses === 'function') {
+        if (periodVal === 'all') {
+            despesasPeriodo = window.getRealizedCompetenceExpenses('all', globalData, setts);
+        } else {
+            despesasPeriodo = competenceYms.flatMap(ymKey =>
+                window.getRealizedCompetenceExpenses(ymKey, globalData, setts)
+            );
+        }
+    }
+
+    const baseFilteredWithBasis = [
+        ...baseFiltered.filter(d => d.type !== 'DESPESA'),
+        ...despesasPeriodo
+    ];
 
     const kpiPeriodoEl = document.getElementById('an-kpi-periodo');
     if (kpiPeriodoEl) kpiPeriodoEl.innerText = periodoDescTexto;
@@ -591,14 +649,13 @@ function runAnaliseGastos() {
         dataInicioVal,
         dataFimVal,
         now,
-        transactions: baseFiltered
+        transactions: baseFilteredWithBasis
     });
     const numMesesPeriodo = periodDivisors.numMeses;
     const numDiasPeriodo = periodDivisors.numDias;
 
     // Conjuntos base de análise
     const receitasPeriodo = baseFiltered.filter(d => d.type === 'RECEITA');
-    const despesasPeriodo = baseFiltered.filter(d => d.type === 'DESPESA');
 
     // Despesas filtradas por PIX/Cartão + Tag (para Donut/Categorias continuarem clicáveis)
     const despesasByPay = despesasPeriodo.filter(d =>
@@ -658,10 +715,10 @@ function runAnaliseGastos() {
     if (isSingleMonthPeriod) {
         compPrevM = targetM === 0 ? 11 : targetM - 1;
         const compPrevY = targetM === 0 ? targetY - 1 : targetY;
-        prevExpensesForDiag = globalData.filter(d =>
-            d.type === 'DESPESA' &&
-            d.year === compPrevY &&
-            d.month === compPrevM &&
+        const prevSource = (useCompetenceForExpenses && typeof window.getRealizedCompetenceExpenses === 'function')
+            ? window.getRealizedCompetenceExpenses(`${compPrevY}-${compPrevM}`, globalData, setts)
+            : globalData.filter(d => d.type === 'DESPESA' && d.year === compPrevY && d.month === compPrevM);
+        prevExpensesForDiag = prevSource.filter(d =>
             matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal })
         );
     }
@@ -1184,7 +1241,7 @@ function runAnaliseGastos() {
     }
 
     // Tabela Detalhada
-    let filtered = baseFiltered.filter(d => matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal }));
+    let filtered = baseFilteredWithBasis.filter(d => matchesAnaliseDimensionFilters(d, { catVal, subVal, tagVal, payVal, cardVal }));
     if (tipoVal !== 'all') filtered = filtered.filter(d => d.type === tipoVal);
     if (!isNaN(minVal)) filtered = filtered.filter(d => d.value >= minVal);
     if (!isNaN(maxVal)) filtered = filtered.filter(d => d.value <= maxVal);
@@ -1228,7 +1285,9 @@ function runAnaliseGastos() {
         } else {
             [...filtered].sort((a, b) => b.date - a.date).forEach(item => {
                 const tr = document.createElement('tr');
-                const meioInfo = item.pagamento === 'Cartão de Crédito' ? (escapeHtml(item.cartao) || 'Cartão') : escapeHtml(item.pagamento);
+                const isCardItem = typeof window.isCardPaymentExpense === 'function' ? window.isCardPaymentExpense(item) : (item.pagamento === 'Cartão de Crédito' || Boolean(item.cartao));
+                const meioInfo = isCardItem ? (escapeHtml(item.cartao) || 'Cartão') : escapeHtml(item.pagamento);
+                const parcelaTag = item.parcelaExibida && item.parcelaExibida !== 'À vista' ? ` <small style="color:var(--text-muted);">(${escapeHtml(item.parcelaExibida)})</small>` : '';
                 const typeBadgeColors = {
                     DESPESA: { bg: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', label: 'Despesa' },
                     RECEITA: { bg: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', label: 'Receita' },
@@ -1241,7 +1300,7 @@ function runAnaliseGastos() {
                     <td class="cell-type"><span style="font-size:0.75rem; background:${badge.bg}; color:${badge.color}; padding:2px 8px; border-radius:4px; font-weight:600;">${badge.label}</span></td>
                     <td class="cell-desc" style="font-weight:600;">${escapeHtml(item.desc)}</td>
                     <td class="cell-cat">${escapeHtml(item.category)} ${item.subCat ? '<br><small style="color:var(--text-muted);">(' + escapeHtml(item.subCat) + ')</small>' : ''}</td>
-                    <td class="cell-meio"><span style="font-size:0.75rem; background:var(--bg-color); padding:2px 8px; border-radius:4px; font-weight:600;">${meioInfo}</span></td>
+                    <td class="cell-meio"><span style="font-size:0.75rem; background:var(--bg-color); padding:2px 8px; border-radius:4px; font-weight:600;">${meioInfo}${parcelaTag}</span></td>
                     <td class="cell-val" style="font-weight:700; color:${badge.color};">${fmt(item.value)}</td>
                     <td class="cell-actions" style="text-align: center; white-space: nowrap;">
                         <button class="action-icon-btn" title="Editar" onclick="editTransaction('${item.id}')">✏️</button>

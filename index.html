@@ -26,7 +26,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <link rel="stylesheet" href="styles.css?v=60">
+    <link rel="stylesheet" href="styles.css?v=61">
 </head>
 <body class="dark-theme">
     <!-- CONTAINER DE NOTIFICAÇÕES TOAST -->
@@ -396,6 +396,11 @@
                             <select id="an_top_cartao" class="input-field an-compact-select" aria-label="Filtrar cartão específico" onchange="setAnaliseTopCardFilter(this.value)">
                                 <option value="all">Todos os Cartões</option>
                             </select>
+                        </div>
+
+                        <div class="an-pay-seg an-basis-seg" id="anDateBasisSeg" role="group" aria-label="Base de cálculo do período" title="Mês da fatura alinha o cartão com Faturas e Resumo Geral. Data da compra usa o dia em que passou o cartão.">
+                            <button type="button" data-basis="competence" class="on" onclick="setAnaliseDateBasis('competence')">📅 Mês da fatura</button>
+                            <button type="button" data-basis="purchase" onclick="setAnaliseDateBasis('purchase')">🛒 Data da compra</button>
                         </div>
 
                         <div id="anActiveFilterBadge" class="an-active-chip" style="display:none;">
@@ -2318,16 +2323,16 @@
     </div>
 
     <!-- Módulos Core ES6 & Controladores de Interface -->
-    <script type="module" src="./src/ui/moduleBridge.js?v=60"></script>
-    <script defer src="./src/ui/appCore.js?v=60"></script>
-    <script defer src="./src/ui/navigation.js?v=60"></script>
-    <script defer src="./src/ui/transactionsController.js?v=60"></script>
-    <script defer src="./src/ui/analyticsView.js?v=60"></script>
-    <script defer src="./src/ui/dashboardView.js?v=60"></script>
-    <script defer src="./src/ui/invoicesView.js?v=60"></script>
-    <script defer src="./src/ui/investmentsView.js?v=60"></script>
-    <script defer src="./src/ui/forecastView.js?v=60"></script>
-    <script defer src="./src/ui/adminView.js?v=60"></script>
+    <script type="module" src="./src/ui/moduleBridge.js?v=61"></script>
+    <script defer src="./src/ui/appCore.js?v=61"></script>
+    <script defer src="./src/ui/navigation.js?v=61"></script>
+    <script defer src="./src/ui/transactionsController.js?v=61"></script>
+    <script defer src="./src/ui/analyticsView.js?v=61"></script>
+    <script defer src="./src/ui/dashboardView.js?v=61"></script>
+    <script defer src="./src/ui/invoicesView.js?v=61"></script>
+    <script defer src="./src/ui/investmentsView.js?v=61"></script>
+    <script defer src="./src/ui/forecastView.js?v=61"></script>
+    <script defer src="./src/ui/adminView.js?v=61"></script>
     <!-- PWA SERVICE WORKER REGISTRATION -->
     <script>
         if ('serviceWorker' in navigator) {

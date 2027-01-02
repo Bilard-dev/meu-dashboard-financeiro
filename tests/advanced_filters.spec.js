@@ -799,4 +799,73 @@ test.describe('Filtros Avançados - Parcelas/Cartões e Análise de Gastos', () 
         await expect(page.locator('#an_top_cartao')).toHaveValue('Nubank');
     });
 
+    test('14. Aba Análise de Gastos: Paridade exata com Faturas (Mês da fatura) e alternância para Data da compra', async ({ page }) => {
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const prev1 = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const prev1Ym = `${prev1.getFullYear()}-${String(prev1.getMonth() + 1).padStart(2, '0')}`;
+        const prev2 = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+        const prev2Ym = `${prev2.getFullYear()}-${String(prev2.getMonth() + 1).padStart(2, '0')}`;
+
+        await setupAuthenticatedApp(page, {
+            transactions: [
+                {
+                    id: 'tx-prox-fat',
+                    user_id: 'test-user-uuid-1234',
+                    tipo: 'Despesa',
+                    data: `${prev1Ym}-27`,
+                    descricao: 'Presente Fim de Mês',
+                    valor: 200.00,
+                    pagamento: 'Cartão de Crédito',
+                    cartao: 'ML CRÉDITO',
+                    fatura_destino: 'PROXIMA',
+                    categoria: 'Presentes'
+                },
+                {
+                    id: 'tx-parc-3x',
+                    user_id: 'test-user-uuid-1234',
+                    tipo: 'Despesa',
+                    data: `${prev2Ym}-10`,
+                    descricao: 'Fone Bluetooth',
+                    valor: 90.00,
+                    pagamento: 'Cartão de Crédito',
+                    cartao: 'NUBANK',
+                    parcela: '1/3',
+                    categoria: 'Eletrônicos'
+                },
+                {
+                    id: 'tx-pix-parc',
+                    user_id: 'test-user-uuid-1234',
+                    tipo: 'Despesa',
+                    data: `${ym}-05`,
+                    descricao: 'Parcela PIX Loja',
+                    valor: 15.00,
+                    pagamento: 'PIX',
+                    cartao: 'PIX PARCELADO',
+                    categoria: 'Outros'
+                }
+            ]
+        });
+
+        // 1. Confirma o valor total da Fatura do Mês Atual em Faturas & Parcelas (200 + 90 + 15 = 305,00)
+        await page.goto('#/faturas');
+        await expect(page.locator('#kpi-fatura-atual')).toContainText('305,00');
+
+        // 2. Na Análise de Gastos (padrão Mês da fatura + filtro Cartão), o valor bate centavo por centavo!
+        await page.click('#menuBtn');
+        await page.click('#headerMenuList button:has-text("Análise de Gastos")');
+        await expect(page.locator('#anDateBasisSeg button[data-basis="competence"]')).toHaveClass(/on/);
+
+        await page.locator('#anPaySeg button[data-pay="Cartão de Crédito"]').click();
+        await expect(page.locator('#an-total-gasto')).toContainText('305,00');
+        await expect(page.locator('#anCardsBreakdown')).toContainText('ML CRÉDITO');
+        await expect(page.locator('#anCardsBreakdown')).toContainText('NUBANK');
+        await expect(page.locator('#anCardsBreakdown')).toContainText('PIX PARCELADO');
+
+        // 3. Alternando para 'Data da compra', considera apenas o que foi passado neste mês (15,00)
+        await page.locator('#anDateBasisSeg button[data-basis="purchase"]').click();
+        await expect(page.locator('#anDateBasisSeg button[data-basis="purchase"]')).toHaveClass(/on/);
+        await expect(page.locator('#an-total-gasto')).toContainText('15,00');
+    });
+
 });

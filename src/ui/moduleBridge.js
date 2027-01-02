@@ -46,7 +46,9 @@ import {
     aggregateRecurringExpenses,
     buildMonthlyPaymentTrend,
     projectEndOfMonthSpending,
-    buildPeriodDiagnostic
+    buildPeriodDiagnostic,
+    isCardPaymentExpense,
+    getRealizedCompetenceExpenses
 } from '../domain/analytics/analyticsEngine.js';
 
 import {
@@ -240,3 +242,5 @@ window.aggregateRecurringExpenses = aggregateRecurringExpenses;
 window.buildMonthlyPaymentTrend = buildMonthlyPaymentTrend;
 window.projectEndOfMonthSpending = projectEndOfMonthSpending;
 window.buildPeriodDiagnostic = buildPeriodDiagnostic;
+window.isCardPaymentExpense = isCardPaymentExpense;
+window.getRealizedCompetenceExpenses = getRealizedCompetenceExpenses;

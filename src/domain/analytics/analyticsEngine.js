@@ -4,6 +4,8 @@
  */
 
 import { normalizeCatalogName } from '../../core/textUtils.js';
+import { getExpensesByCompetence } from '../competence/competenceEngine.js';
+import { createSettlementMap, isInstallmentSettled } from '../creditSettlement/settlementEngine.js';
 
 /**
  * Determina o número de meses civis e dias de um período especificado.
@@ -275,7 +277,7 @@ export function splitFixedVsVariableExpenses(expenses = []) {
         const custoNorm = normalizeCatalogName(d.custo);
         const catNorm = normalizeCatalogName(d.category ?? d.categoria);
         const parcela = String(d.parcela || '').trim();
-        const isParcelado = /\d+\/\d+/.test(parcela) || parcela.toUpperCase() === 'RECORRENTE';
+        const isParcelado = Boolean(d.isParcelado) || /\d+\/\d+/.test(parcela) || parcela.toUpperCase() === 'RECORRENTE';
         const isCommitted = custoNorm === 'fixo' || isParcelado || catNorm === 'assinaturas';
 
         if (isCommitted) {
@@ -388,18 +390,84 @@ export function aggregateRecurringExpenses(expenses = [], limit = 6) {
 }
 
 /**
- * Gera série mensal empilhada (PIX, Cartão, Outros) dos últimos N meses para evolução visual.
+ * Regra canônica para identificar despesas vinculadas a cartão/fatura.
+ * Mantém paridade exata com Faturas & Parcelas e Resumo Geral.
+ *
+ * @param {object} d
+ * @returns {boolean}
+ */
+export function isCardPaymentExpense(d) {
+    return Boolean(
+        d && (
+            d.cartao ||
+            d.pagamento === 'Cartão de Crédito' ||
+            (d.pagamento && String(d.pagamento).includes('Cartão'))
+        )
+    );
+}
+
+/**
+ * Obtém despesas alocadas na competência (mês da fatura para cartões, data para imediatas),
+ * excluindo parcelas já liquidadas antecipadamente quando aplicável.
+ *
+ * @param {string} selectedYm
+ * @param {Array<object>} [transactions=[]]
+ * @param {Array<object>|Map<string, object>} [settlements=[]]
+ * @returns {Array<object>}
+ */
+export function getRealizedCompetenceExpenses(selectedYm, transactions = [], settlements = []) {
+    if (!Array.isArray(transactions) || transactions.length === 0) {
+        return [];
+    }
+
+    const normalizedTxs = transactions.map(d => {
+        if (!d || d.rawDate) return d;
+        if (typeof d.year === 'number' && typeof d.month === 'number') {
+            return {
+                ...d,
+                rawDate: `${d.year}-${String(d.month + 1).padStart(2, '0')}-01`
+            };
+        }
+        return d;
+    });
+
+    const expenses = getExpensesByCompetence(selectedYm, normalizedTxs);
+    if (!selectedYm || selectedYm === 'all') {
+        return expenses;
+    }
+
+    const hasSettlements = settlements instanceof Map
+        ? settlements.size > 0
+        : (Array.isArray(settlements) && settlements.length > 0);
+    if (!hasSettlements) {
+        return expenses;
+    }
+
+    const settleMap = settlements instanceof Map ? settlements : createSettlementMap(settlements);
+    return expenses.filter(item => {
+        if (!isCardPaymentExpense(item)) return true;
+        const pNum = item.parcelaNoMes || item.initAtual || 1;
+        return !isInstallmentSettled(settleMap, item, pNum);
+    });
+}
+
+/**
+ * Gera série mensal empilhada (PIX, Cartão, Outros) dos últimos N meses para evolução visual,
+ * com suporte à base por competência ('competence') ou data da compra ('purchase').
  *
  * @param {Array<object>} [transactions=[]]
  * @param {number} [monthsCount=6]
  * @param {Date} [now=new Date()]
  * @param {object} [filters={}]
- * @returns {{ months: Array<{ ym: string, label: string, pix: number, cartao: number, outros: number, total: number }>, avgTotal: number }}
+ * @param {object} [options={}]
+ * @returns {{ months: Array<object>, cardNames: Array<string>, peakMonth: object|null, avgTotal: number }}
  */
-export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now = new Date(), filters = {}) {
+export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now = new Date(), filters = {}, options = {}) {
     const safeCount = Math.max(1, Math.min(24, Number(monthsCount) || 6));
     const endYear = now.getFullYear();
     const endMonth = now.getMonth();
+    const basis = options && options.basis === 'competence' ? 'competence' : 'purchase';
+    const settlements = (options && options.settlements) || [];
 
     const buckets = [];
     const bucketMap = new Map();
@@ -416,40 +484,54 @@ export function buildMonthlyPaymentTrend(transactions = [], monthsCount = 6, now
     const { catVal = 'all', subVal = 'all', tagVal = 'all', payVal = 'all', cardVal = 'all' } = filters;
     const cardTotals6M = {};
 
+    const processExpenseIntoBucket = (d, bucket) => {
+        if (!d || (d.type && d.type !== 'DESPESA')) return;
+        if (catVal !== 'all' && normalizeCatalogName(d.category) !== normalizeCatalogName(catVal)) return;
+        if (subVal !== 'all' && normalizeCatalogName(d.subCat) !== normalizeCatalogName(subVal)) return;
+        if (tagVal !== 'all' && !(d.tags || []).some(t => normalizeCatalogName(t) === normalizeCatalogName(tagVal))) return;
+
+        const isCard = isCardPaymentExpense(d);
+        const isPix = !isCard && normalizeCatalogName(d.pagamento) === 'pix';
+
+        if (payVal !== 'all') {
+            if (payVal === '__OUTROS__') {
+                if (isPix || isCard) return;
+            } else if (payVal === 'Cartão de Crédito') {
+                if (!isCard) return;
+            } else if (payVal === 'PIX') {
+                if (!isPix) return;
+            } else if (d.pagamento !== payVal) {
+                return;
+            }
+        }
+        if (cardVal !== 'all' && d.cartao !== cardVal) return;
+
+        const val = Number(d.value) || 0;
+        if (isPix) bucket.pix += val;
+        else if (isCard) {
+            bucket.cartao += val;
+            const cName = d.cartao || 'Cartão';
+            bucket.cards[cName] = Math.round(((bucket.cards[cName] || 0) + val) * 100) / 100;
+            cardTotals6M[cName] = (cardTotals6M[cName] || 0) + val;
+        }
+        else bucket.outros += val;
+    };
+
     if (Array.isArray(transactions)) {
-        transactions.forEach(d => {
-            if (!d || d.type !== 'DESPESA') return;
-            const ym = `${d.year}-${d.month}`;
-            const bucket = bucketMap.get(ym);
-            if (!bucket) return;
-
-            if (catVal !== 'all' && normalizeCatalogName(d.category) !== normalizeCatalogName(catVal)) return;
-            if (subVal !== 'all' && normalizeCatalogName(d.subCat) !== normalizeCatalogName(subVal)) return;
-            if (tagVal !== 'all' && !(d.tags || []).some(t => normalizeCatalogName(t) === normalizeCatalogName(tagVal))) return;
-            if (payVal !== 'all') {
-                if (payVal === '__OUTROS__') {
-                    const isPix = normalizeCatalogName(d.pagamento) === 'pix';
-                    const isCard = (d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao);
-                    if (isPix || isCard) return;
-                } else if (d.pagamento !== payVal) {
-                    return;
-                }
-            }
-            if (cardVal !== 'all' && d.cartao !== cardVal) return;
-
-            const val = Number(d.value) || 0;
-            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
-            const isCard = !isPix && ((d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao));
-
-            if (isPix) bucket.pix += val;
-            else if (isCard) {
-                bucket.cartao += val;
-                const cName = d.cartao || 'Cartão';
-                bucket.cards[cName] = Math.round(((bucket.cards[cName] || 0) + val) * 100) / 100;
-                cardTotals6M[cName] = (cardTotals6M[cName] || 0) + val;
-            }
-            else bucket.outros += val;
-        });
+        if (basis === 'competence') {
+            buckets.forEach(bucket => {
+                const compExpenses = getRealizedCompetenceExpenses(bucket.ym, transactions, settlements);
+                compExpenses.forEach(d => processExpenseIntoBucket(d, bucket));
+            });
+        } else {
+            transactions.forEach(d => {
+                if (!d || d.type !== 'DESPESA') return;
+                const ym = `${d.year}-${d.month}`;
+                const bucket = bucketMap.get(ym);
+                if (!bucket) return;
+                processExpenseIntoBucket(d, bucket);
+            });
+        }
     }
 
     let sumTotals = 0;
@@ -513,8 +595,8 @@ export function buildPeriodDiagnostic(currentExpenses = [], prevExpenses = []) {
             currentTotal += val;
             currMap.set(cat, (currMap.get(cat) || 0) + val);
 
-            const isPix = normalizeCatalogName(d.pagamento) === 'pix';
-            const isCard = !isPix && ((d.pagamento === 'Cartão de Crédito') || Boolean(d.cartao));
+            const isCard = isCardPaymentExpense(d);
+            const isPix = !isCard && normalizeCatalogName(d.pagamento) === 'pix';
             if (isCard) {
                 const cName = d.cartao || 'Cartão';
                 const prevCard = cardMap.get(cName) || { total: 0, count: 0 };
